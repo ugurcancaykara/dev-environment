@@ -29,7 +29,7 @@ Config for [Rex](https://www.superlogical.com/rex), Superlogical's terminal ([do
 | `ctrl+cmd+g` | lazygit in a floating pane, in the focused pane's folder | `lazygit.lua` |
 | `ctrl+cmd+p` | Search the panes in every session and on the machines in `rex hosts`, with a live preview | `find_pane.lua`, `bin/find-pane*` |
 | `ctrl+cmd+y` | Copy the focused pane's folder | `copy_folder.lua` |
-| `C` in lazygit | Claude Code commits the staged changes in the repo's message style. It can't push. | `bin/claude-commit`, `~/.config/lazygit/config.yml` |
+| `C` in lazygit | Claude Code commits the staged changes as a Conventional Commit (`feat:`, `fix:`, `docs:`, `chore:` ...). It can't push. | `bin/claude-commit`, `~/.config/lazygit/config.yml` |
 
 `floating.lua` and `pane.lua` are helpers the modules share. The lazygit popup is my own take on [craftzdog's](https://github.com/craftzdog/dotfiles/tree/86edf45783045c56cdc74bf0a83f2fffcb7be828/dot_config/rex).
 

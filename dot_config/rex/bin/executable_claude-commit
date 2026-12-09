@@ -3,6 +3,8 @@
 # lazygit runs it with C in the files panel (~/.config/lazygit/config.yml).
 #
 # - Only staged changes are committed. With nothing staged it stops.
+# - The message is a Conventional Commit, with the types of commitlint's
+#   config-conventional. A summary line that isn't one gets a warning.
 # - Claude gets the Bash tool only, and only git status/diff/log/commit:
 #   dontAsk mode denies every other call. No MCP servers, no saved session.
 # - ~/.claude/settings.json is not loaded (--setting-sources project,local):
@@ -27,10 +29,15 @@ if git diff --cached --quiet; then
   exit 1
 fi
 
-prompt='Commit the staged changes in this repository.
+prompt='Commit the staged changes in this repository as a Conventional Commit.
 
-1. Run `git diff --cached` and `git log -n 15 --format=%B%n---` to see the change and how recent commits are written.
-2. Write a commit message in the same style and language as the recent commits: a short summary line, plus a body only when the change needs explaining.
+1. Run `git diff --cached` to see the change, and `git log -n 15 --format=%s` to see the scopes and the language recent commits use.
+2. Write the summary line as `type(scope): description`.
+   - type: feat (new behavior), fix (bug fix), docs (documentation only), refactor (code change that is neither), perf, test, build (build system or dependencies), ci, style (formatting only), revert, or chore (anything else, such as config and tooling). If the change does several things, use the type of the main one.
+   - scope: optional. One lowercase word for the part of the repo the change is in, such as nvim or zsh. Reuse a scope from the log when one fits.
+   - description: imperative mood, starts with a lowercase letter, no period at the end. The whole line stays under 72 characters.
+   - A breaking change gets `!` before the colon and a `BREAKING CHANGE: <what breaks>` line at the end of the body.
+   Add a body only when the change needs explaining, wrapped at 72 characters. Write in the language of the recent commits.
 3. Commit with `git commit -m "<summary>"`, adding a second `-m "<body>"` only if there is a body. Do not use heredocs or command substitution.
 
 Do not add Co-Authored-By, "Generated with" or any other attribution lines. Do not stage, unstage, amend or push. Run git commit once, then reply with the summary line only.'
@@ -77,3 +84,7 @@ if [[ $(git rev-parse -q --verify 'HEAD^') != "$head_before" || $(git rev-parse 
   exit 1
 fi
 git log -1 --format='Committed: %h %s'
+if [[ ! $(git log -1 --format=%s) =~ '^(build|chore|ci|docs|feat|fix|perf|refactor|revert|style|test)(\([a-z0-9._/-]+\))?!?: [^A-Z].*[^.]$' ]]; then
+  print -u2 "claude-commit: the summary line isn't a Conventional Commit. Reword it with r in lazygit."
+  exit 1
+fi
