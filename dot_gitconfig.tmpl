@@ -1,0 +1,36 @@
+[core]
+autocrlf = input
+excludesFile = "~/.gitignore"
+[user]
+	name = {{ .name }}
+	email = {{ .email }}
+	signingkey = {{ .signingkey }}
+
+
+[diff]
+        tool = difftastic
+
+[difftool]
+        prompt = false
+
+[difftool "difftastic"]
+        cmd = difft "$LOCAL" "$REMOTE"
+
+[pager]
+        difftool = true
+[init]
+	defaultBranch = main
+[pull]
+	rebase = true
+[gpg]
+	program = /opt/homebrew/bin/gpg
+[http]
+	version = HTTP/1.1
+	postBuffer = 524288000
+[filter "lfs"]
+	clean = git-lfs clean -- %f
+	smudge = git-lfs smudge -- %f
+	process = git-lfs filter-process
+	required = true
+[include]
+	path = ~/.gitconfig.local

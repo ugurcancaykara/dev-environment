@@ -1,0 +1,92 @@
+From 0000000000000000000000000000000000000000 Mon Sep 17 00:00:00 2001
+From: dev-environment <dev-environment@users.noreply.github.com>
+Date: Sat, 28 Nov 2026 12:10:30 +0300
+Subject: [PATCH] windows: keep the last pane when an ordinary window replaces
+ its window
+
+nvim-tree, opening a file from the tree that replaced the directory Neovim
+was started with (neorex .), closes the tree's window after splitting a new
+one. That new window is ordinary until the daemon adopts it, so the closing
+window was the last one with a pane: the daemon stopped with pane_gone and
+Neovim got SIGHUP, closing the pane neorex was started in. :e on that tree
+did the same.
+
+When the last external window closes while an ordinary one is shown, note
+it as reopening, so its pane waits for that window as it does for :close
+on the last window.
+---
+ src/integration/windows.zig | 19 +++++++++++++++++++
+ src/nvim/windows.lua        | 18 +++++++++++++++++-
+ 2 files changed, 36 insertions(+), 1 deletion(-)
+
+diff --git a/src/integration/windows.zig b/src/integration/windows.zig
+index e6b25c1..9d1f917 100644
+--- a/src/integration/windows.zig
++++ b/src/integration/windows.zig
+@@ -113,6 +113,25 @@ test "windows become external; the anchor stays hidden" {
+     }.f));
+     try testing.expectEqual(lua_notes.Note{ .reopen = first }, h.notes.items[0]);
+ 
++    // the last pane's window closing while an ordinary window takes its place,
++    // as nvim-tree does opening a file from the tree that replaced the
++    // directory Neovim started with: its pane waits for that window, and no
++    // window is reopened for it
++    h.want = h.lastCurrent();
++    h.notes.clearRetainingCapacity();
++    try h.input(":lua local w = vim.api.nvim_get_current_win(); vim.cmd('vsplit'); vim.api.nvim_win_close(w, true)<CR>");
++    try testing.expect(try h.until(struct {
++        fn f(x: *Harness) bool {
++            const cur = x.lastCurrent();
++            return cur != 0 and cur != x.want and x.kind(cur) == .ordinary and x.kind(x.want) == null;
++        }
++    }.f));
++    var kept = false;
++    for (h.notes.items) |n| {
++        if (n == .reopen and n.reopen == h.want) kept = true;
++    }
++    try testing.expect(kept);
++
+     // :q on the last window quits
+     try h.input(":q<CR>");
+     try testing.expect(!try h.until(struct {
+diff --git a/src/nvim/windows.lua b/src/nvim/windows.lua
+index 0d5c431..0892cd1 100644
+--- a/src/nvim/windows.lua
++++ b/src/nvim/windows.lua
+@@ -39,6 +39,14 @@ local function others_shown(win)
+   return false
+ end
+ 
++-- whether a window besides `win` is external, so it has a pane or is getting one
++local function others_external(win)
++  for _, w in ipairs(api.nvim_list_wins()) do
++    if w ~= win and shown(w) and api.nvim_win_get_config(w).external then return true end
++  end
++  return false
++end
++
+ local making_anchor = false
+ 
+ -- window -> its pane's rows and columns, statusline included
+@@ -548,9 +556,17 @@ api.nvim_create_autocmd('WinClosed', {
+   group = group,
+   callback = function(ev)
+     local win = tonumber(ev.match)
+-    if vim.v.exiting ~= vim.NIL or not shown(win) or others_shown(win) then return end
++    if vim.v.exiting ~= vim.NIL or not shown(win) then return end
+     local c = api.nvim_win_get_config(win)
+     if not c.external then return end
++    if others_shown(win) then
++      -- The last pane's window closes while an ordinary window, not yet made
++      -- external, takes its place: nvim-tree does this when it opens a file
++      -- from the tree that replaced the directory Neovim was started with.
++      -- Keep the pane for that window, or the daemon ends with no pane left.
++      if not others_external(win) then vim.rpcnotify(chan, 'neorex_reopen', win) end
++      return
++    end
+     local buf = api.nvim_win_get_buf(win)
+     local view = api.nvim_win_call(win, vim.fn.winsaveview)
+     vim.rpcnotify(chan, 'neorex_reopen', win)
+-- 
+2.50.1 (Apple Git-155)
+

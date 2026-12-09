@@ -1,0 +1,61 @@
+{{ if eq .chezmoi.os "darwin" -}}
+#!/bin/sh
+# Installs the gcloud components below. chezmoi runs this again when the list changes.
+
+[ -x /opt/homebrew/bin/brew ] && eval "$(/opt/homebrew/bin/brew shellenv)"
+if ! command -v gcloud >/dev/null 2>&1; then
+    echo "gcloud is not installed yet (the Brewfile's gcloud-cli cask installs it). The next chezmoi apply tries again."
+    exit 1
+fi
+
+# One install per component, so one that fails (deprecated, or missing from this gcloud version)
+# doesn't stop the rest. gcloud skips components that are already installed.
+components="
+app-engine-go
+app-engine-java
+app-engine-python
+app-engine-python-extras
+anthos-auth
+bigtable
+cbt
+cloud-datastore-emulator
+cloud-firestore-emulator
+cloud-run-proxy
+cloud-sql-proxy
+config-connector
+docker-credential-gcr
+enterprise-certificate-proxy
+gcloud-crc32c
+gke-gcloud-auth-plugin
+istioctl
+kpt
+kubectl-oidc
+kustomize
+local-extract
+log-streaming
+managed-flink-client
+minikube
+nomos
+package-go-module
+pkg
+pubsub-emulator
+skaffold
+spanner-cli
+spanner-migration-tool
+terraform-tools
+"
+
+echo "Installing gcloud components..."
+echo "$components" | while read -r comp; do
+    [ -z "$comp" ] && continue
+    if gcloud components install --quiet "$comp" >/dev/null 2>&1; then
+        echo "  ok $comp"
+    else
+        echo "  ! $comp skipped (not available for current CLI version, or another error)"
+    fi
+done
+
+echo "gcloud components install pass complete."
+# Exit 0 even if a component failed, so chezmoi apply goes on.
+exit 0
+{{ end -}}

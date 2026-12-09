@@ -1,0 +1,18 @@
+README.md
+Brewfile
+
+# lazy.nvim rewrites it on every plugin update (nvim's .gitignore leaves it out too)
+.config/nvim/lazy-lock.json
+
+# Rex: written by Rex, leaf and rex-projects on each machine
+.config/rex/.claude
+.config/rex/.claude/**
+.config/rex/.gitignore
+.config/rex/ssh_config
+.config/rex/terminfo-hosts
+.config/rex/projects.json
+.config/rex/plugins
+.config/rex/plugins/**
+.config/rex/board-*
+.config/rex/dev-environment
+.config/rex/dev-environment/**

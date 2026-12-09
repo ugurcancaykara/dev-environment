@@ -1,0 +1,21 @@
+{{ if eq .chezmoi.os "darwin" -}}
+#!/bin/sh
+# Runs brew bundle. chezmoi runs this again whenever the Brewfile changes, because its hash is part of the script:
+# Brewfile hash: {{ include "Brewfile" | sha256sum }}
+
+[ -x /opt/homebrew/bin/brew ] && eval "$(/opt/homebrew/bin/brew shellenv)"
+if ! command -v brew >/dev/null 2>&1; then
+    echo "Homebrew is not installed. Install it first: https://brew.sh"
+    exit 1
+fi
+
+# Rust comes from rustup, which manages the toolchains (Homebrew's rustup is keg-only). It has to be there before
+# brew bundle: the Brewfile's cargo lines need cargo, and without one Homebrew installs its own rust.
+if [ ! -x "$HOME/.cargo/bin/cargo" ]; then
+    echo "Installing Rust with rustup..."
+    curl --proto '=https' --tlsv1.2 -sSf https://sh.rustup.rs | sh -s -- -y --no-modify-path --component rust-analyzer,rust-src || exit 1
+fi
+export PATH="$HOME/.cargo/bin:$PATH"
+
+brew bundle --file={{ joinPath .chezmoi.sourceDir "Brewfile" | quote }}
+{{ end -}}

@@ -1,0 +1,49 @@
+#!/bin/sh
+# The window of find_pane.lua (ctrl+cmd+p): all panes in fzf, with a live view of the selected one.
+#   find-pane pick CLIENT SESSION PANE   CLIENT is the Rex app that goes to the chosen pane
+# fzf runs the other two itself: find-pane list, and find-pane preview HOST SESSION PANE.
+# Exits with 0 only when the chosen pane is in SESSION.
+
+here=$(cd "$(dirname "$0")" && pwd)
+# on HOST ARGS…: find-pane.lua on that machine's Rex server; "-" is this one.
+on() {
+  host=$1; shift
+  if [ "$host" = - ]; then rex do "$here/find-pane.lua" "$@"
+  else rex -S "$host" --timeout 5s do "$here/find-pane.lua" "$@"; fi
+}
+
+case $1 in
+list)
+  on - mode=list from="$FIND_PANE_FROM" finder="$REX_BLOCK"
+  # The other machines follow as they answer. One that is off is left out.
+  rex hosts --json 2>/dev/null | jq -r '.hosts[].host.label' | while IFS= read -r label; do
+    on "$label" mode=list host="$label" 2>/dev/null &
+  done
+  wait
+  ;;
+
+preview)
+  on "$2" mode=preview session="$3" block="$4" rows="$FZF_PREVIEW_LINES" 2>&1
+  ;;
+
+pick)
+  client=$2 session=$3
+  export FIND_PANE_FROM="$4" FZF_DEFAULT_COMMAND="'$here/find-pane' list"
+  row=$(fzf --with-shell='/bin/sh -c' --ansi --delimiter='\t' --with-nth=6.. --layout=reverse --info=inline-right \
+    --prompt='Go to pane: ' --preview="'$here/find-pane' preview {1} {2} {5}" \
+    --preview-window='down,65%,nowrap,border-top' --bind='ctrl-/:toggle-preview' \
+    --header='enter: go there   ctrl-/: preview on or off   esc: close') || exit 1
+  IFS='	' read -r host to window layer block _ <<ROW
+$row
+ROW
+  if ! error=$(on "$host" mode=focus session="$to" block="$block" layer="$layer" 2>&1 &&
+    rex -C "$client" do session.select session_id="$to" window_id="$window" 2>&1); then
+    printf '%s\n\nRemote Control has to be on: Rex Settings > General > Client Info.\nPress enter to close. ' "$error"
+    read -r _
+    exit 1
+  fi
+  [ "$to" = "$session" ]
+  ;;
+
+*) sed -n '2,5s/^# \{0,1\}//p' "$0"; exit 2 ;;
+esac

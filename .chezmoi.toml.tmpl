@@ -1,0 +1,15 @@
+{{/* `chezmoi init` renders this into ~/.config/chezmoi/chezmoi.toml. dot_gitconfig.tmpl uses the values. */ -}}
+{{/* promptStringOnce asks only for values that aren't set yet. */ -}}
+
+{{- $name             := promptStringOnce . "name"             "Full name (for git commits)" -}}
+{{- $email            := promptStringOnce . "email"            "Git email address" -}}
+{{- $signingkey       := promptStringOnce . "signingkey"       "GPG signing key ID (leave empty if none)" -}}
+
+[data]
+    name             = {{ $name             | quote }}
+    email            = {{ $email            | quote }}
+    signingkey       = {{ $signingkey       | quote }}
+
+[git]
+    autoCommit = false
+    autoPush   = false

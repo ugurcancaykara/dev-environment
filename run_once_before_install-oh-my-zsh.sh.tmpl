@@ -1,0 +1,14 @@
+{{ if eq .chezmoi.os "darwin" -}}
+#!/bin/sh
+# Installs Oh My Zsh once, before chezmoi writes the ~/.zshrc that loads it.
+
+set -e
+
+if [ ! -d "$HOME/.oh-my-zsh" ]; then
+    echo "Installing Oh My Zsh..."
+    # --keep-zshrc stops the installer from replacing ~/.zshrc
+    sh -c "$(curl -fsSL https://raw.githubusercontent.com/ohmyzsh/ohmyzsh/master/tools/install.sh)" "" --unattended --keep-zshrc
+else
+    echo "Oh My Zsh already installed, skipping framework install"
+fi
+{{ end -}}

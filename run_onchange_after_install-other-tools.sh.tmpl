@@ -1,0 +1,37 @@
+{{ if eq .chezmoi.os "darwin" -}}
+#!/bin/bash
+# Installs what Homebrew has no package for. Everything else is in the Brewfile, including the go, npm, uv and cargo tools.
+# Each step is skipped when its program is already there: these programs update themselves, or with the command noted.
+# It exits 1 while something is missing, so the next chezmoi apply runs it again.
+set -uo pipefail
+
+[ -x /opt/homebrew/bin/brew ] && eval "$(/opt/homebrew/bin/brew shellenv)"
+export PATH="$HOME/.local/bin:$PATH"
+FAILED=""
+fail() { echo "  ! $1: $2"; FAILED="$FAILED $1"; }
+
+# Claude Code: the native installer. Updates itself.
+if [ -x "$HOME/.local/bin/claude" ]; then echo "  ok claude"
+else
+  echo "  -> claude"
+  curl -fsSL https://claude.ai/install.sh | bash || fail claude "installer failed"
+fi
+
+# The Brewfile's go line builds SigNoz's MCP server as "server". Link it as signoz-mcp-server.
+GOBIN="${GOBIN:-$HOME/go/bin}"
+if [ -e "$GOBIN/signoz-mcp-server" ]; then echo "  ok signoz-mcp-server"
+elif [ -x "$GOBIN/server" ]; then ln -s server "$GOBIN/signoz-mcp-server" && echo "  -> signoz-mcp-server"
+else fail signoz-mcp-server "$GOBIN/server is missing (brew bundle builds it)"; fi
+
+# neorex (built from source with our patches) and Peek. ~/.config/rex/update.sh --apply installs and updates both.
+if [ -x "$HOME/.local/bin/neorex" ] && [ -e "$HOME/.local/bin/peek" ]; then echo "  ok neorex, peek"
+elif ! gh auth status >/dev/null 2>&1; then fail "neorex+peek" "log in with 'gh auth login' first"
+else
+  echo "  -> neorex, peek"
+  [ -d "$HOME/.local/src/neorex" ] || git clone -q https://github.com/alexrlocke/neorex "$HOME/.local/src/neorex"
+  mkdir -p "$HOME/.local/bin" "$HOME/.local/share/neorex"
+  "$HOME/.config/rex/update.sh" --apply || fail "neorex+peek" "update.sh reported a problem"
+fi
+
+[ -z "$FAILED" ] || { echo "Not installed:$FAILED. The next 'chezmoi apply' tries again."; exit 1; }
+{{ end -}}

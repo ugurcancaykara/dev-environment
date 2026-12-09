@@ -1,0 +1,16 @@
+# lazygit settings. The C key is claude-commit: ~/.config/rex/README.md (Local modules).
+
+customCommands:
+  # C in the files panel: Claude Code writes the message and commits what is
+  # staged. This replaces lazygit's own C (commit with the git editor); c still
+  # commits with a message you type.
+  - key: "C"
+    context: "files"
+    command: "$HOME/.config/rex/bin/claude-commit"
+    description: "Commit staged changes with Claude Code"
+    output: terminal
+
+git:
+  # Diffs drawn by delta (syntax highlighting, word-level changes).
+  diffRenderers:
+    - command: delta --dark --paging=never
