@@ -195,6 +195,8 @@ Try: `<leader>sg`, type a few words of an error message from a log, open a resul
 | `<leader>td` | Todo list for quick notes |
 | `<leader>tm` | Maximize the split; press again to restore it |
 | `<leader>th` | Inlay hints: the faint types and parameter names in the code |
+| `<leader>te` | Errors and warnings in this file. Off hides them; the linter keeps running |
+| `<leader>tv` | Error and warning messages at the end of lines, in every file. The signs on the left stay, and `gl` shows the message |
 | `<leader>tb` | Git blame next to the line |
 | `<leader>tD` | Show deleted lines |
 | `<leader>tw` | Highlight the changed words in changed lines |

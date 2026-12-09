@@ -3,7 +3,8 @@
 --   <leader>c  code, per language c.lua, go.lua, rust.lua, typescript.lua; cs/cS treesitter-textobjects.lua
 --   <leader>d  debug              dap.lua
 --   <leader>h  git hunks          gitsigns.lua (and tb, tw, tD, ih)
---   <leader>t  toggles            dooing.lua (td), hardtime.lua (tH, tr), split-maximizer.lua (tm), init.lua (th)
+--   <leader>t  toggles            dooing.lua (td), hardtime.lua (tH, tr), split-maximizer.lua (tm), init.lua (th);
+--                                 te and tv are in this file
 --   <leader>w  session            auto-session.lua
 --   <leader>x  lists              trouble.lua
 --   gd, gD, grr, gri, grt         init.lua (LspAttach)
@@ -199,6 +200,20 @@ map('n', '<leader>ss', '<cmd>Telescope builtin<cr>', 'All Telescope pickers')
 map({ 'n', 'v' }, '<leader>sw', function()
   require('telescope.builtin').grep_string()
 end, 'Word under cursor, or the selection')
+
+-- [[ <leader>t: toggles ]]
+
+map('n', '<leader>te', function()
+  local on = not vim.diagnostic.is_enabled { bufnr = 0 }
+  vim.diagnostic.enable(on, { bufnr = 0 })
+  vim.notify('Diagnostics in this file: ' .. (on and 'on' or 'off'))
+end, 'Diagnostics in this file')
+-- The signs in the left column stay, and gl still shows the message.
+map('n', '<leader>tv', function()
+  local on = not vim.diagnostic.config().virtual_text
+  vim.diagnostic.config { virtual_text = on }
+  vim.notify('Diagnostic messages at line end: ' .. (on and 'on' or 'off'))
+end, 'Diagnostic messages at line end')
 
 -- [[ Without <leader> ]]
 
