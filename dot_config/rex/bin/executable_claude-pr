@@ -1,0 +1,190 @@
+#!/bin/zsh
+# claude-pr: Claude Code writes the title and description, and gh opens a pull
+# request from a branch into the base branch you pick.
+# lazygit runs it with C in the branches panel (~/.config/lazygit/config.yml):
+# `claude-pr --bases <branch>` fills the base branch menu, then
+# `claude-pr <branch> <base>` opens the pull request.
+#
+# - The menu starts with the closest branch (the one <branch> has the fewest
+#   commits on top of), then the default branch, then the rest by date.
+# - Claude gets no tools. It reads the commits, the diff and the repo's pull
+#   request template from stdin and returns only the title and description.
+# - Nothing is pushed or opened until you press y (or d for a draft) after
+#   reading them. e opens them in $EDITOR first.
+# - --dry-run prints the title and description and stops.
+# - CLAUDE_PR_MODEL picks the model (e.g. sonnet); unset uses the default.
+
+emulate -L zsh
+setopt pipefail
+
+# lazygit and Rex's floating panes don't load ~/.zshrc, which adds ~/.local/bin (claude).
+path=("$HOME/.local/bin" /opt/homebrew/bin $path)
+
+remote=origin
+
+die() {
+  print -u2 "claude-pr: $*"
+  exit 1
+}
+
+default_branch() {
+  local ref
+  if ref=$(git symbolic-ref -q --short refs/remotes/$remote/HEAD 2>/dev/null); then
+    print -r -- ${ref#$remote/}
+  else
+    gh repo view --json defaultBranchRef --jq .defaultBranchRef.name 2>/dev/null
+  fi
+}
+
+git rev-parse --is-inside-work-tree >/dev/null 2>&1 || die "not inside a git repository"
+
+if [[ $1 == --bases ]]; then
+  head=${2:-$(git branch --show-current)}
+  def=$(default_branch)
+  branches=(${(f)"$(git for-each-ref --sort=-committerdate --format='%(refname:lstrip=3)' refs/remotes/$remote)"})
+  branches=(${branches:#(HEAD|$head)})
+  best= best_n=
+  for b in $branches[1,50]; do
+    n=$(git rev-list --count $remote/$b..$head 2>/dev/null) || continue
+    (( n == 0 )) && continue
+    if [[ -z $best_n ]] || (( n < best_n )); then
+      best=$b best_n=$n
+    elif (( n == best_n )) && [[ $b == $def ]]; then
+      best=$b
+    fi
+  done
+  if [[ -n $best && $best == $def ]]; then
+    print -r -- "$def  (default, closest)"
+  else
+    [[ -n $best ]] && print -r -- "$best  (closest)"
+    [[ -n $def ]] && print -r -- "$def  (default)"
+  fi
+  for b in $branches; do
+    [[ $b != $best && $b != $def ]] && print -r -- $b
+  done
+  exit 0
+fi
+
+dry=0
+if [[ $1 == --dry-run ]]; then
+  dry=1
+  shift
+fi
+head=$1 base=$2
+[[ -n $head && -n $base ]] || die "usage: claude-pr [--dry-run] <branch> <base branch>"
+git show-ref -q --verify refs/heads/$head || die "there is no local branch $head"
+git fetch -q $remote $base || die "can't fetch $base from $remote"
+
+count=$(git rev-list --count $remote/$base..$head)
+(( count > 0 )) || die "$head has no commits that aren't in $remote/$base"
+
+if (( ! dry )); then
+  open_pr=$(gh pr list --head $head --state open --json url --jq '.[0].url // empty') || die "gh can't list pull requests here"
+  if [[ -n $open_pr ]]; then
+    print "A pull request for $head is already open: $open_pr"
+    exit 0
+  fi
+fi
+
+root=$(git rev-parse --show-toplevel)
+template=
+for f in .github/pull_request_template.md .github/PULL_REQUEST_TEMPLATE.md docs/pull_request_template.md \
+  docs/PULL_REQUEST_TEMPLATE.md pull_request_template.md PULL_REQUEST_TEMPLATE.md; do
+  [[ -f $root/$f ]] && { template=$root/$f; break }
+done
+
+limit=300000
+context() {
+  print "Branch: $head, into $base, $count commits."
+  print "\n== Commit messages, oldest first"
+  git log --reverse --format='--- %s%n%b' $remote/$base..$head
+  print "\n== Files changed"
+  git diff --stat $remote/$base...$head
+  print "\n== Diff"
+  git diff $remote/$base...$head | head -c $limit
+  (( $(git diff $remote/$base...$head | wc -c) > limit )) && print "\n[The diff is longer; the rest is cut.]"
+  if [[ -n $template ]]; then
+    print "\n== Pull request template"
+    cat $template
+  fi
+}
+
+prompt='Write the title and description of a GitHub pull request for the changes on stdin.
+
+Title: a Conventional Commit summary line, `type(scope): description`.
+- type is the one for the main change: feat, fix, docs, refactor, perf, test, build, ci, style, revert or chore.
+- scope is optional: one lowercase word for the part of the repo the change is in.
+- description: imperative mood, starts with a lowercase letter, no period at the end. The whole title stays under 72 characters.
+- Put `!` before the colon if the change breaks something for people who use the code.
+
+Description:
+- Write it the way the author would explain the change to a colleague: what changed and why, in plain sentences. Start with the change itself.
+- Keep it as short as the change allows. A small change gets one or two sentences. Use a list only for several separate changes, one line each.
+- Add what the diff does not show, such as the reason for an approach, a known limitation, or something left for later. Leave out what the diff already shows line by line.
+- Do not write "This PR", headings, checklists, a test plan, a summary at the end, bold text, emoji or dashes between clauses.
+- Do not give the reviewer instructions or requests, such as "please review" or "make sure to".
+- Do not claim anything the commits and the diff do not show, such as tests having been run.
+- Do not use words like comprehensive, robust, seamless, enhance, ensure, streamline, leverage or crucial.
+- One paragraph or list item per line; do not wrap lines by hand.
+- If a pull request template is included, keep its headings and fill them in. Leave a section empty rather than make up its content.
+- Write in the language of the commit messages.'
+
+schema='{"type":"object","properties":{"title":{"type":"string"},"body":{"type":"string"}},"required":["title","body"],"additionalProperties":false}'
+
+model_args=()
+[[ -n $CLAUDE_PR_MODEL ]] && model_args=(--model "$CLAUDE_PR_MODEL")
+
+print "● Claude Code is writing the pull request…"
+out=$(context | claude -p "$prompt" "${model_args[@]}" \
+  --setting-sources project,local \
+  --tools "" \
+  --strict-mcp-config \
+  --no-session-persistence \
+  --output-format json --json-schema "$schema") || die "claude failed"
+title=$(jq -r '.structured_output.title // empty' <<<"$out")
+body=$(jq -r '.structured_output.body // empty' <<<"$out")
+[[ -n $title ]] || die "claude returned no title: $(jq -r '.result // .subtype' <<<"$out")"
+
+draft=$(mktemp -t claude-pr) || die "can't make a temp file"
+trap 'rm -f $draft $draft.body' EXIT
+print -r -- "$title" >$draft
+print >>$draft
+print -r -- "$body" >>$draft
+
+upstream=$(git for-each-ref --format='%(upstream:short)' refs/heads/$head)
+if [[ -z $upstream ]]; then
+  push_note="Pushes $head to $remote first (it isn't there yet)."
+elif (( $(git rev-list --count $upstream..$head) > 0 )); then
+  push_note="Pushes the new commits on $head to $remote first."
+else
+  push_note=
+fi
+
+while true; do
+  print -P "\n%B$head → $base%b ($count $( (( count == 1 )) && print commit || print commits))\n"
+  cat $draft
+  print
+  (( dry )) && exit 0
+  [[ -n $push_note ]] && print $push_note
+  read -k1 "key?y: open  d: draft  e: edit  n: cancel > "
+  print
+  case $key in
+    y|d) break ;;
+    e) ${EDITOR:-nvim} $draft ;;
+    *) print "Cancelled."; exit 1 ;;
+  esac
+done
+
+title=$(head -n1 $draft)
+tail -n +2 $draft | sed '/./,$!d' >$draft.body
+[[ -n $title ]] || die "the title is empty"
+
+if [[ -z $upstream ]]; then
+  git push -u $remote $head || die "push failed. Push $head yourself (P in lazygit), then press C again."
+elif [[ -n $push_note ]]; then
+  git push $remote $head || die "push failed. Push $head yourself (P in lazygit), then press C again."
+fi
+
+args=(--base $base --head $head --title "$title" --body-file $draft.body)
+[[ $key == d ]] && args+=(--draft)
+gh pr create $args

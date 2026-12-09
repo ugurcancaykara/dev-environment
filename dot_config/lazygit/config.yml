@@ -1,4 +1,4 @@
-# lazygit settings. The C key is claude-commit: ~/.config/rex/README.md (Local modules).
+# lazygit settings. C runs claude-commit and claude-pr: ~/.config/rex/README.md (Local modules).
 
 customCommands:
   # C in the files panel: Claude Code writes the message and commits what is
@@ -8,6 +8,23 @@ customCommands:
     context: "files"
     command: "$HOME/.config/rex/bin/claude-commit"
     description: "Commit staged changes with Claude Code"
+    output: terminal
+
+  # C in the branches panel: pick the base branch, and Claude Code writes the
+  # pull request for the selected branch. lazygit's own o and O stay as they are.
+  # The menu command runs without a shell, so its path can't use $HOME.
+  - key: "C"
+    context: "localBranches"
+    prompts:
+      - type: "menuFromCommand"
+        title: "Base branch"
+        key: "Base"
+        command: "/Users/ugurcancaykara/.config/rex/bin/claude-pr --bases {{.SelectedLocalBranch.Name}}"
+        filter: '^(?P<branch>\S+)(?P<note>.*)$'
+        valueFormat: "{{ .branch }}"
+        labelFormat: "{{ .branch | green }}{{ .note }}"
+    command: "$HOME/.config/rex/bin/claude-pr {{.SelectedLocalBranch.Name | quote}} {{.Form.Base | quote}}"
+    description: "Open a pull request with Claude Code"
     output: terminal
 
 git:
