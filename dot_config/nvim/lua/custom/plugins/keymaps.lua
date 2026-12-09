@@ -208,7 +208,6 @@ map('n', '<leader>te', function()
   vim.diagnostic.enable(on, { bufnr = 0 })
   vim.notify('Diagnostics in this file: ' .. (on and 'on' or 'off'))
 end, 'Diagnostics in this file')
--- The signs in the left column stay, and gl still shows the message.
 map('n', '<leader>tv', function()
   local on = not vim.diagnostic.config().virtual_text
   vim.diagnostic.config { virtual_text = on }

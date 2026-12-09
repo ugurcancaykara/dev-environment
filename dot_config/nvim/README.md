@@ -4,7 +4,7 @@ My Neovim setup for Go, Rust, TypeScript, Python, C and Terraform. Built on [kic
 
 ## Install
 
-Needs Neovim 0.12+, `git`, `make`, `rg`, the `tree-sitter` CLI, Go and Node. The icons need Nerd Font symbols: Rex has them built in, so its default font works. In other terminals, use a Nerd Font.
+Needs Neovim 0.12+, `git`, `make`, `rg`, the `tree-sitter` CLI, Go and Node.
 
 Put the folder at `~/.config/nvim` and open `nvim`. Plugins, LSPs and formatters install on the first start.
 

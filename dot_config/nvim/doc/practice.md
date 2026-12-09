@@ -2,8 +2,6 @@
 
 `<leader>` is the space bar. Press it and wait, and a menu shows what you can press next. `<leader>sk` searches every key binding.
 
-**Before you practice, type `:set timeoutlen=1000`.** This config waits only 0.3 seconds between keys. If you type slower, `ysiw"`, `ss` and `daf` get cut short and do something else: `ysiw"` drops into insert mode, and `daf` deletes the call inside the function instead of the function. The setting goes back to normal when you close nvim.
-
 Claude's keys (`<leader>a`) are in [codecompanion.md](codecompanion.md).
 
 ## Map
@@ -69,14 +67,10 @@ The menu shows only the tools for the open file's language.
 | `<leader>cat` / `caa` | Write test tables in `_test.go`: this function / all |
 | `<leader>ccv` | Coverage (writes `cover.cov`) |
 | `<leader>cie` | Add `if err != nil` |
-| `<leader>cim` | Implement an interface: on the struct's name, type something like `io.Reader`, Enter |
+| `<leader>cim` | Implement an interface |
 | `<leader>cfs` / `cfw` | Fill in struct fields / switch cases |
 | `<leader>cta` / `ctr` | Add / remove struct tags |
 | `<leader>cmt` | `go mod tidy` |
-
-Failing tests show in a list at the bottom. If `<leader>ctf` opens an empty list, you opened nvim in the folder above `go.mod`. Go to the module's folder in the file tree, press `<leader>cd` and try again.
-
-Try: on a function name, press `<leader>cat`, fill in a test case, then press `<leader>ctf` inside the test.
 
 ### Rust
 
@@ -114,9 +108,7 @@ Try: on a function name, press `<leader>cat`, fill in a test case, then press `<
 | `<leader>dr` | REPL: type a variable to see its value |
 | `<leader>dT` | Debug the Go test under the cursor |
 
-In C, compile with `-g` first. `<leader>dc` then asks for the program's path.
-
-Try: `<leader>db` on a line, `<leader>dc` to run up to it (the variables show on the side), `<leader>do` a few times, then `<leader>dt`.
+In C, `<leader>dc` asks for the path of a program built with `-g`.
 
 ## `<leader>g` and `<leader>h`: git
 
@@ -136,8 +128,6 @@ Try: `<leader>db` on a line, `<leader>dc` to run up to it (the variables show on
 
 In visual mode, `<leader>hs` and `<leader>hr` work only on the selected lines. `u` brings back what `<leader>hr` discarded. `ih` is the hunk as a text object: `yih` copies it, `vih` selects it.
 
-Try: change two places in a file. On one of them, `<leader>hp` to look, `<leader>hs` to stage, then commit from lazygit in Rex.
-
 ## `<leader>l`: LSP
 
 | Key | What it does |
@@ -153,8 +143,6 @@ Try: change two places in a file. On one of them, `<leader>hp` to look, `<leader
 | `<leader>li` / `lI` | LSP status / Mason |
 
 Saving with `:w` also formats. Both follow the repo's settings, and the rules are at the top of [format.lua](../lua/custom/format.lua).
-
-Try: `<leader>lr` on a function name, type a new name, then `:wa` to save every changed file.
 
 ## `<leader>s`: search
 
@@ -186,8 +174,6 @@ Try: `<leader>lr` on a function name, type a new name, then `:wa` to save every 
 | `Ctrl-/` | All the keys here |
 | `Esc Esc` | Close |
 
-Try: `<leader>sg`, type a few words of an error message from a log, open a result, then `<leader>sr` to get the list back.
-
 ## `<leader>t`: toggle
 
 | Key | What it does |
@@ -195,8 +181,8 @@ Try: `<leader>sg`, type a few words of an error message from a log, open a resul
 | `<leader>td` | Todo list for quick notes |
 | `<leader>tm` | Maximize the split; press again to restore it |
 | `<leader>th` | Inlay hints: the faint types and parameter names in the code |
-| `<leader>te` | Errors and warnings in this file. Off hides them; the linter keeps running |
-| `<leader>tv` | Error and warning messages at the end of lines, in every file. The signs on the left stay, and `gl` shows the message |
+| `<leader>te` | Errors and warnings in this file |
+| `<leader>tv` | Error messages at the end of lines |
 | `<leader>tb` | Git blame next to the line |
 | `<leader>tD` | Show deleted lines |
 | `<leader>tw` | Highlight the changed words in changed lines |
@@ -204,7 +190,7 @@ Try: `<leader>sg`, type a few words of an error message from a log, open a resul
 
 ### Todo list
 
-The same list opens in every project. To add a note, press `<leader>td`, then `i`, type it and press Enter. When it asks for a priority, press Enter again to skip it.
+The same list opens in every project.
 
 | Key | What it does |
 |---|---|
@@ -223,8 +209,6 @@ The same list opens in every project. To add a note, press `<leader>td`, then `i
 | `<leader>wa` | Save the session |
 
 If you started nvim with `nvim` or `nvim .`, the session saves by itself when you quit. With `nvim main.go` it doesn't.
-
-Try: open a few files, quit, run `nvim .` in the same folder and press `<leader>wr`.
 
 ## `<leader>x`: lists
 
@@ -249,10 +233,6 @@ Try: open a few files, quit, run `nvim .` in the same folder and press `<leader>
 | `/word` Enter | Search. `n` next, `N` previous |
 | `*` / `#` | Next / previous place the word under the cursor appears |
 
-If you also learn from other Vim guides: here `H` and `L` switch tabs, and `s` and `S` replace text with what you copied. For Vim's usual `s`, use `cl`. For `S`, use `cc`.
-
-Try: at the start of the line `foo(a, b) bar`, press `fb`, then `;` for the next `b`.
-
 ## Jumping in code
 
 | Key | Where to |
@@ -272,8 +252,6 @@ Try: at the start of the line `foo(a, b) bar`, press `fb`, then `;` for the next
 | `]t` / `[t` | Next / previous TODO |
 | `]q` / `[q` | Next / previous quickfix line |
 
-Try: `gd` on a function call to read the function, `Ctrl-o` to come back, then `grr` to see where else it's used.
-
 ## Editing text
 
 Most editing commands are letters typed one after another in normal mode. They have three parts:
@@ -284,8 +262,6 @@ c   i   "
 │   └────── inside (type a to include the quotes)
 └────────── what to do: delete and start typing
 ```
-
-`iw`, `i"` and `af` don't work alone. They need an action in front: `ciw`, `di"`, `yaf`. If you type `iw` on its own, `i` starts insert mode and you get the letter `w`.
 
 | First letter | What it does |
 |---|---|
@@ -316,8 +292,6 @@ A [movement](#movement) can also follow the first letter: `dw`, `ct)`, `y$`.
 
 ### Word, quotes, brackets, parameter
 
-After a key that starts with `c`, type the new text and press `Esc`.
-
 | Key | What it does | Before | After |
 |---|---|---|---|
 | `ciw` `total` | Change a word | `count := 1` | `total := 1` |
@@ -341,17 +315,13 @@ The cursor can be anywhere inside the function.
 
 | Key | What it does |
 |---|---|
-| `yaf` | Copy the function (then go somewhere else and `p`) |
+| `yaf` | Copy the function |
 | `daf` | Delete the function |
 | `cif` | Delete the body and rewrite it |
 | `gcaf` | Comment out the function |
 | `vaf` | Select the function |
 | `yac` / `dac` / `vac` | Copy / delete / select a struct |
 | `gcc` | Comment out one line |
-
-In Go, after `cif` the closing `}` sticks to the last line. `:w` fixes it.
-
-Try: in any Go or Lua function, `vaf` to see what it covers, `Esc`, then `yaf`, move below the function and `p`.
 
 ### Substitute: replace with what you copied
 
@@ -364,8 +334,6 @@ In these examples, `NEW` was copied first. What you copied isn't lost, so `.` re
 | `S` (on `bar`) | Replace the rest of the line | `foo bar baz` | `foo NEW` |
 | `ss` | Replace the whole line | `foo bar baz` | `NEW` |
 | select, `s` | Replace the selection | `foo bar baz` | `foo NEW baz` |
-
-Try: `yiw` on a word, `siw` on another, then `.` on a third.
 
 ### Surround: add, delete or change what's around
 
@@ -386,8 +354,6 @@ Try: `yiw` on a word, `siw` on another, then `.` on a third.
 
 `ci"` and `si"` change the text inside the quotes. `cs"'` and `ds"` change the quotes themselves. `S` is substitute in normal mode and surround in visual mode.
 
-Try: on any word, `ysiw"`, then `cs"'`, then `ds'`.
-
 ### Blank line
 
 `]` then Space adds a blank line below, `[` then Space above. The cursor stays where it is.
@@ -399,8 +365,6 @@ Try: on any word, `ysiw"`, then `cs"'`, then `ds'`.
 | `v` / `V` / `Ctrl-v` | Select by character / line / column |
 | `>` / `<` | Indent / unindent; the selection stays |
 | `Alt-j` / `Alt-k` | Move the lines down / up |
-
-To replace the selection with what you copied, press [`s`](#substitute-replace-with-what-you-copied). `p` pastes in the wrong place when the selection ends at the end of a line.
 
 ## While typing (insert mode)
 
@@ -445,4 +409,4 @@ To replace the selection with what you copied, press [`s`](#substitute-replace-w
 
 ## Changing a key
 
-The general keys are in [keymaps.lua](../lua/custom/plugins/keymaps.lua). The top of that file says where the others are. Menu names are in `init.lua`, in the `which-key` section. When you change a key, update this page too.
+The general keys are in [keymaps.lua](../lua/custom/plugins/keymaps.lua). The top of that file says where the others are. Menu names are in `init.lua`, in the `which-key` section.
