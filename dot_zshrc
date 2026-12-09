@@ -23,6 +23,7 @@ alias k=kubectl
 alias gp='git pull'
 alias gpr='git pull --rebase'
 alias gps='git push'
+alias nx='neorex .'
 
 day() { date "+%a %b %d"; }
 
