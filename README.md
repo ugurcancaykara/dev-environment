@@ -6,21 +6,21 @@ My macOS setup, managed with [chezmoi](https://www.chezmoi.io): dotfiles, the Ne
 
 | Path | Goes to | Notes |
 |---|---|---|
-| `dot_config/nvim/` | `~/.config/nvim/` | Neovim config, based on Kickstart. `lazy-lock.json` is not tracked. |
-| `dot_config/rex/` | `~/.config/rex/` | Rex terminal config, its plugin lockfile and `update.sh`. Its [README](dot_config/rex/README.md) lists the steps chezmoi can't do. `init.lua` is only created when missing, because leaf rewrites it. |
+| `dot_config/nvim/` | `~/.config/nvim/` | Neovim config, based on Kickstart. Its [README](dot_config/nvim/README.md) links the key and plugin docs. |
+| `dot_config/rex/` | `~/.config/rex/` | Rex terminal config, its plugin lockfile and `update.sh`. Its [README](dot_config/rex/README.md) lists the steps chezmoi can't do. |
 | `dot_zshrc` | `~/.zshrc` | Oh My Zsh, PATH, completions, direnv, nvm, powerlevel10k, and the fzf-tab, autosuggestions, syntax highlighting and you-should-use plugins from Homebrew |
 | `dot_zshenv.tmpl` | `~/.zshenv` | XDG paths, EDITOR, FZF, less, and `AI_CLI` from `.chezmoidata.toml` |
 | `dot_zprofile` | `~/.zprofile` | `brew shellenv` |
 | `dot_gitconfig.tmpl` | `~/.gitconfig` | Name, email and signing key come from `chezmoi.toml`. Includes `~/.gitconfig.local` if it exists. |
 | `dot_config/lazygit/config.yml` | `~/.config/lazygit/config.yml` | delta for diffs, and `C` to commit and to open pull requests with AI |
-| `Brewfile` | not copied | 234 entries in groups: taps, formulas, casks, and the Go, npm, uv and cargo tools that have no formula |
+| `Brewfile` | not copied | 229 entries in groups: taps, formulas, casks, and the Go, npm, uv and cargo tools that have no formula |
 | `run_once_before_install-oh-my-zsh.sh.tmpl` | once, before the dotfiles | Installs Oh My Zsh |
 | `run_onchange_after_install-brew-packages.sh.tmpl` | after the dotfiles, and again when `Brewfile` changes | Installs Rust with rustup if it's missing, then runs `brew bundle` |
 | `run_onchange_after_install-gcloud-components.sh.tmpl` | after brew, and again when its list changes | Installs 32 gcloud components (Kustomize, Skaffold, Minikube, the Cloud SQL and Cloud Run proxies, emulators, gke-gcloud-auth-plugin, kpt, kubectl-oidc, ...). `gcloud` itself is the `gcloud-cli` cask. |
 | `run_onchange_after_install-other-tools.sh.tmpl` | last, until everything is installed | Claude Code, neorex and Peek (through `~/.config/rex/update.sh`). Skips what is already there. |
 | `run_onchange_after_install-copilot.sh.tmpl` | after the dotfiles, when `ai_cli` is `copilot` | Installs Copilot CLI to `~/.local/bin`. Log in once with `copilot login`. |
 | `.chezmoidata.toml` | template data | `ai_cli`: the AI CLI that `ai-commit` and `ai-pr` run, `claude` or `copilot` |
-| `.chezmoi.toml.tmpl` | creates `~/.config/chezmoi/chezmoi.toml` | Asks for `name`, `email` and `signingkey` on a new machine. Also records where the repo is and turns off the diff pager, which would otherwise hold the keyboard during `chezmoi apply -v`. |
+| `.chezmoi.toml.tmpl` | creates `~/.config/chezmoi/chezmoi.toml` | Asks for `name`, `email` and `signingkey` on a new machine. See [Local config](#local-config). |
 | `.chezmoiignore` | | Keeps `README.md` and `Brewfile` out of `~`, and keeps `chezmoi add` away from the files Rex, leaf and lazy.nvim write on each machine |
 
 Not in the repo: `~/.ssh/config` and the private keys; `~/.gitignore`, the global excludes file that `.gitconfig` points to; and `~/.gitconfig.local`, for settings that only make sense on one machine, such as `insteadOf` rules that send some GitHub orgs over SSH.
@@ -56,7 +56,7 @@ This clones the repo into `~/.local/share/chezmoi/` and asks for:
 - your git email
 - your GPG signing key ID, the 16-character ID from `gpg --list-secret-keys --keyid-format=long` (leave it empty if you don't sign commits)
 
-The answers go to `~/.config/chezmoi/chezmoi.toml`. Then chezmoi installs Oh My Zsh, writes the dotfiles, installs Rust and runs `brew bundle`, installs the gcloud components, and last installs Claude Code, neorex and Peek. After those three questions it runs without stopping, except that `brew bundle` asks for your password when it installs or upgrades a cask that comes as a `.pkg` (Google Drive, Tailscale, the AWS Session Manager plugin). If `brew bundle` or a later script fails, the dotfiles are already in place: fix the problem and run `chezmoi apply -v` again. neorex and Peek need `gh auth login`; until then the script reports them as not installed, and the next apply tries again.
+The answers go to `~/.config/chezmoi/chezmoi.toml`. Then chezmoi writes the dotfiles and runs the scripts in the table above without stopping, except that `brew bundle` asks for your password when it installs or upgrades a cask that comes as a `.pkg` (Google Drive, Tailscale, the AWS Session Manager plugin). If a script fails, the dotfiles are already in place: fix the problem and run `chezmoi apply -v` again.
 
 ### 3. By hand
 
@@ -67,7 +67,7 @@ mkdir -p ~/.ssh && chmod 700 ~/.ssh
 # GPG key for signing commits
 gpg --import /path/to/backup/private.key
 
-# GitHub login, which neorex and Peek need
+# GitHub login
 gh auth login
 ```
 
@@ -89,7 +89,7 @@ gcloud --version | head -1                  # gcloud
 It's my setup, so read it before you apply it.
 
 - chezmoi writes `~/.zshrc`, `~/.zshenv`, `~/.zprofile`, `~/.gitconfig`, `~/.config/nvim` and `~/.config/rex`. It overwrites the files you have without asking. To look first, run `chezmoi init <repo url>` without `--apply` and read `chezmoi diff`.
-- `brew bundle` installs all 234 entries and upgrades the packages you already have. Delete the lines you don't want from `Brewfile` first. Lines with `trusted:` make your Homebrew trust those third-party taps, formulas and casks. The gcloud script downloads 32 more components.
+- `brew bundle` installs everything in `Brewfile` and upgrades the packages you already have. Delete the lines you don't want first. Lines with `trusted:` make your Homebrew trust those third-party taps, formulas and casks. The gcloud script adds its components on top.
 - `/opt/homebrew` is hard-coded, so the shell config breaks on an Intel Mac or Linux.
 - The other-tools script exits with an error until Claude Code, neorex and Peek are all installed, so every `chezmoi apply` ends in an error if you don't want them. Take out the parts you don't need.
 - `.gitconfig` turns on `pull.rebase`, forces HTTP/1.1 with a 500 MB `postBuffer`, and sets difftastic as the diff tool and git-lfs filters.
@@ -123,7 +123,7 @@ It's my setup, so read it before you apply it.
 
 ### Committing
 
-`autoCommit` and `autoPush` are off, so commit and push by hand:
+chezmoi doesn't commit or push for you:
 
 ```bash
 chezmoi cd                                  # land in the repo
@@ -166,11 +166,9 @@ Add its ID to the `components=` list in `run_onchange_after_install-gcloud-compo
 
 Files ending in `.tmpl` are rendered with the values in `~/.config/chezmoi/chezmoi.toml`, which stays on the machine. `dot_gitconfig.tmpl` takes `name`, `email` and `signingkey` from there, so a work machine and a personal one can use different identities.
 
-`.chezmoidata.toml` holds the values that come with the branch instead: `ai_cli` picks the AI CLI for `ai-commit` and `ai-pr`. Set to `copilot`, it goes to `AI_CLI` in `~/.zshenv` and `chezmoi apply` installs Copilot CLI.
+`.chezmoidata.toml` holds the values that come with the branch instead, such as `ai_cli`.
 
-`.chezmoi.toml.tmpl` writes that file on the first `chezmoi init`. It uses `promptStringOnce`, so a later `chezmoi init` only asks for values that are missing.
-
-To add a value:
+To add a value to `chezmoi.toml`:
 
 1. Ask for it in `.chezmoi.toml.tmpl`:
    ```
@@ -178,34 +176,24 @@ To add a value:
    [data]
        my_new_secret = {{ $my_new_secret | quote }}
    ```
-2. Run `chezmoi init`. It asks only for the new value and rewrites `~/.config/chezmoi/chezmoi.toml`.
+2. Run `chezmoi init`. `promptStringOnce` asks only for values that are missing, so it asks for the new one and rewrites `~/.config/chezmoi/chezmoi.toml`.
 3. Use `{{ .my_new_secret }}` in a template, run `chezmoi apply` and commit. The value itself stays on the machine.
 
 ## Local config
 
-`~/.config/chezmoi/chezmoi.toml` holds `data.name`, `data.email` and `data.signingkey`, `sourceDir`, `git.autoCommit = false`, `git.autoPush = false` and `diff.pager = ""`.
+`~/.config/chezmoi/chezmoi.toml` holds `data.name`, `data.email` and `data.signingkey`, `sourceDir`, `git.autoCommit = false`, `git.autoPush = false` and `diff.pager = ""`. The empty pager keeps the diff from holding the keyboard during `chezmoi apply -v`. Don't edit the file by hand: `chezmoi init` rewrites it from `.chezmoi.toml.tmpl`.
 
-If you keep the repo somewhere other than `~/.local/share/chezmoi/`, run `chezmoi -S <path> init` once. The template writes that path to `sourceDir`, so the other commands find the repo without `-S`. Don't edit `chezmoi.toml` by hand: `chezmoi init` rewrites it from the template.
+If you keep the repo somewhere other than `~/.local/share/chezmoi/`, run `chezmoi -S <path> init` once. The template writes that path to `sourceDir`, so the other commands find the repo without `-S`.
 
 ## Troubleshooting
 
 ### `chezmoi: warning: config file template has changed, run chezmoi init to regenerate config file`
 
-`.chezmoi.toml.tmpl` changed since your last `chezmoi init`. Run `chezmoi init` (or `chezmoi update --init`): it rewrites `~/.config/chezmoi/chezmoi.toml` and asks only for values that are missing. Don't ignore it, because a template that reads a value the old file doesn't have fails.
+`.chezmoi.toml.tmpl` changed since your last `chezmoi init`. Run `chezmoi init` (or `chezmoi update --init`). Don't ignore it, because a template that reads a value the old file doesn't have fails.
 
-### Apply takes a long time
+### Running the scripts again
 
-The run scripts do most of the work: `brew bundle` (234 entries), the other tools and `gcloud components install` (32 components). Each can take minutes on a slow network. To apply only the dotfiles:
-
-```bash
-chezmoi apply --exclude=scripts -v
-```
-
-Run the scripts later, by hand.
-
-### An install script failed
-
-chezmoi only records a script that exits 0, so a failed one runs again on the next `chezmoi apply`. A `run_onchange_` script also runs again when its content changes. To run them again on this machine anyway:
+chezmoi records only a script that exits 0, so a failed script runs again on the next `chezmoi apply`, and a `run_onchange_` script also when its content changes. To run them again anyway:
 
 ```bash
 chezmoi state delete-bucket --bucket=entryState    # run_onchange_ scripts (scriptState for run_once_)

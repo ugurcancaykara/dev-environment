@@ -1,25 +1,19 @@
 # Working with Claude
 
-There are four ways in, one for each kind of work. All of them run on your Claude subscription, so you don't need an API key.
-
-| Work | Way |
-|---|---|
-| A change across several files, or a question | [Chat](#chat): `<leader>aa` |
-| A small change in the open file | [Inline edit](#inline-edit): `<leader>ai` |
-| Checking what Claude wrote | [Code review](#code-review): `:CodeCompanionCodeReview` |
-| A Vim command you can't remember | [Vim command](#vim-command): `<leader>a:` |
+It all runs on your Claude subscription, so you don't need an API key.
 
 ## Keys
 
-| Key | What it does |
-|---|---|
-| `<leader>aa` | New chat, whole project |
-| `<leader>aS` | New chat, only this file's repo |
-| `<leader>ac` | Show / hide the chat |
-| `<leader>ai` | Have Claude edit this file. With a selection, only those lines |
-| `<leader>ad` | Add the selection to the chat (visual mode) |
-| `<leader>ap` | All commands and open chats |
-| `<leader>a:` | Write a Vim command from a description. With a selection, for those lines |
+| Key | What it does | Use it for |
+|---|---|---|
+| `<leader>aa` | New [chat](#chat), whole project | A change across several files, or a question |
+| `<leader>aS` | New chat, only this file's repo | |
+| `<leader>ac` | Show / hide the chat | |
+| `<leader>ad` | Add the selection to the chat (visual mode) | |
+| `<leader>ai` | [Inline edit](#inline-edit) of this file. With a selection, only those lines | A small change in the open file |
+| `:CodeCompanionCodeReview` | [Code review](#code-review) | Checking what Claude changed |
+| `<leader>a:` | Write a [Vim command](#vim-command) from a description. With a selection, for those lines | A command you can't remember |
+| `<leader>ap` | All commands and open chats | |
 
 ## Chat
 

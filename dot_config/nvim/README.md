@@ -8,8 +8,6 @@ Needs Neovim 0.12+, `git`, `make`, `rg`, the `tree-sitter` CLI, Go and Node.
 
 Put the folder at `~/.config/nvim` and open `nvim`. Plugins, LSPs and formatters install on the first start.
 
-`<leader>` is the space bar. Press it and wait, and a menu shows the keys that follow.
-
 ## Files
 
 | Where | What's in it |

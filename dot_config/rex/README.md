@@ -1,6 +1,6 @@
 # Rex
 
-Config for [Rex](https://www.superlogical.com/rex), Superlogical's terminal ([docs](https://www.superlogical.com/rex/docs)). Rex's default key bindings are unchanged. chezmoi keeps this folder in the dev-environment repo as `dot_config/rex/`.
+Config for [Rex](https://www.superlogical.com/rex), Superlogical's terminal ([docs](https://www.superlogical.com/rex/docs)). Rex's default key bindings are unchanged.
 
 ## Files
 
@@ -29,8 +29,8 @@ Config for [Rex](https://www.superlogical.com/rex), Superlogical's terminal ([do
 | `ctrl+cmd+g` | lazygit in a floating pane, in the focused pane's folder | `lazygit.lua` |
 | `ctrl+cmd+p` | Search the panes in every session and on the machines in `rex hosts`, with a live preview | `find_pane.lua`, `bin/find-pane*` |
 | `ctrl+cmd+y` | Copy the focused pane's folder | `copy_folder.lua` |
-| `C` in lazygit's files panel | An AI writes a Conventional Commit message (`feat:`, `fix:`, `docs:`, `chore:` ...) and the staged changes are committed with it. | `bin/ai-commit`, `~/.config/lazygit/config.yml` |
-| `C` in lazygit's branches panel | Pull request for the selected branch: pick the base branch, read the title and description the AI wrote, then `y` opens it, `d` opens a draft, `e` edits first. The closest branch is first in the list, then the default branch. For version bumps it adds the upstream changes between the two versions. If the pull request is already open, it shows the lines the AI would change in its title and description: `y` pushes and updates them, `k` pushes and keeps them. | `bin/ai-pr`, `~/.config/lazygit/config.yml` |
+| `C` in lazygit's files panel | Commits the staged changes with a Conventional Commit message (`feat:`, `fix:` ...) the AI writes | `bin/ai-commit`, `~/.config/lazygit/config.yml` |
+| `C` in lazygit's branches panel | Opens a pull request for the selected branch. Pick the base branch (the closest one is first, then the default branch) and read the AI's title and description: `y` opens it, `d` opens a draft, `e` edits first. Version bumps get the upstream changes between the two versions. If the pull request is already open, you see the lines the AI would change: `y` pushes and updates them, `k` pushes and keeps the text. | `bin/ai-pr`, `~/.config/lazygit/config.yml` |
 
 Both `C` keys ask the AI through `bin/ai-ask`, which gives it no tools. It runs Claude Code, or Copilot CLI where Claude Code isn't installed. `AI_CLI=claude` or `AI_CLI=copilot` in `~/.zshenv` picks one, and `AI_MODEL` the model.
 
@@ -55,4 +55,4 @@ amber install && amber build   # amber-lock.json marks the plugins built, so ins
 rex config check && rex config reload
 ```
 
-After changing the config, run `rex config check && rex config reload`, then copy it to the repo with `chezmoi -S ~/.config/rex/dev-environment re-add ~/.config/rex`. Don't `add` the whole folder: that takes `init.lua` and leaf's block with it.
+After changing the config, run `rex config check && rex config reload`, then copy it to the repo with `chezmoi re-add ~/.config/rex`. Don't `add` the whole folder: that takes `init.lua` and leaf's block with it.

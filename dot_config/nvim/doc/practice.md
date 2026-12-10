@@ -2,12 +2,11 @@
 
 `<leader>` is the space bar. Press it and wait, and a menu shows what you can press next. `<leader>sk` searches every key binding.
 
-Claude's keys (`<leader>a`) are in [codecompanion.md](codecompanion.md).
-
 ## Map
 
 | Menu | Topic | Letter from |
 |---|---|---|
+| [`<leader>a`](codecompanion.md) | Claude: chat, edits, code review, Vim commands | AI |
 | [`<leader>b`](#leaderb-open-files) | Open files | buffer |
 | [`<leader>c`](#leaderc-tools-for-this-language) | Tools for the open file's language | code |
 | [`<leader>d`](#leaderd-debug) | Debugging, any language | debug |
@@ -19,7 +18,7 @@ Claude's keys (`<leader>a`) are in [codecompanion.md](codecompanion.md).
 | [`<leader>w`](#leaderw-session) | Save and restore the session | workspace |
 | [`<leader>x`](#leaderx-lists) | Lists that stay open at the bottom | |
 
-Without `<leader>`: [movement](#movement), [jumping in code](#jumping-in-code), [editing text](#editing-text), [visual mode](#visual-mode), [while typing](#while-typing-insert-mode), [windows](#windows-tabs-scrolling), [file tree](#file-tree-leadere).
+Without `<leader>`: [movement](#movement), [code navigation](#code-navigation), [editing text](#editing-text), [visual mode](#visual-mode), [while typing](#while-typing-insert-mode), [windows](#windows-tabs-scrolling), [file tree](#file-tree-leadere).
 
 ## `<leader>` + one key
 
@@ -40,7 +39,6 @@ In the file tree, `<leader>o` and `<leader>O` open the file under the cursor.
 |---|---|
 | `<leader>bd` | Close this file and its split |
 | `<leader>bD` | Close all; unsaved ones stay |
-| `H` / `L` | Previous / next tab |
 
 ## `<leader>c`: tools for this language
 
@@ -137,7 +135,6 @@ In visual mode, `<leader>hs` and `<leader>hr` work only on the selected lines. `
 | `<leader>lf` | Format (in visual mode, only the selection) |
 | `<leader>ld` / `lw` | Error list: this file / the project |
 | `<leader>lj` / `lk` | Next / previous error, same as `]d` / `[d` |
-| `gl` | The whole error on this line |
 | `<leader>ls` / `lS` | Symbols: this file / the project (type a name) |
 | `<leader>ll` | Run a code lens |
 | `<leader>li` / `lI` | LSP status / Mason |
@@ -230,19 +227,20 @@ If you started nvim with `nvim` or `nvim .`, the session saves by itself when yo
 | `%` | The matching bracket |
 | `gg` / `G` / `42G` | Start of the file / end / line 42 |
 | `5j` / `5k` | Five lines down / up |
-| `/word` Enter | Search. `n` next, `N` previous |
+| `/word` Enter | Search. `n` next, `N` previous, `Esc` clears the highlighting |
 | `*` / `#` | Next / previous place the word under the cursor appears |
 
-## Jumping in code
+## Code navigation
 
-| Key | Where to |
+| Key | What it does |
 |---|---|
-| `gd` | The definition |
+| `gd` | Go to the definition |
 | `grr` | Where it's used |
 | `gri` | Implementations of the interface |
 | `grt` | The variable's type |
 | `gD` | The declaration (in C, the line in the header). Works in C and Rust |
 | `K` | Show its docs without going there |
+| `gl` | Show the whole error on this line |
 | `Ctrl-o` / `Ctrl-i` | Back / forward to where you came from |
 | `gx` | Open the link under the cursor in the browser |
 | `]m` / `[m` | Next / previous function start. `]M` `[M` for the end |
@@ -272,7 +270,7 @@ c   i   "
 | `s` | Replace with what you copied ([substitute](#substitute-replace-with-what-you-copied)) |
 | `gc` | Comment out, or uncomment if it's a comment (also on a selection) |
 
-### With lines and movements
+### Lines and movements
 
 A [movement](#movement) can also follow the first letter: `dw`, `ct)`, `y$`.
 
@@ -282,6 +280,12 @@ A [movement](#movement) can also follow the first letter: `dw`, `ct)`, `y$`.
 | `ct)` | Delete up to `)` and type |
 | `D` / `C` | Delete the rest of the line / delete it and type |
 | `dd` / `yy` / `cc` | Delete / copy / retype the line |
+| `gcc` | Comment out the line |
+
+### Single keys
+
+| Key | What it does |
+|---|---|
 | `p` / `P` | Paste after / before |
 | `x` / `r` + letter | Delete / replace the letter |
 | `J` | Join the line below onto this one |
@@ -321,7 +325,6 @@ The cursor can be anywhere inside the function.
 | `gcaf` | Comment out the function |
 | `vaf` | Select the function |
 | `yac` / `dac` / `vac` | Copy / delete / select a struct |
-| `gcc` | Comment out one line |
 
 ### Substitute: replace with what you copied
 
@@ -385,9 +388,9 @@ In these examples, `NEW` was copied first. What you copied isn't lost, so `.` re
 | `Ctrl-h` `j` `k` `l` | Go to the left, lower, upper, right window |
 | `Ctrl-w v` / `Ctrl-w s` | Open a split on the right / below |
 | `Ctrl-w q` | Close the window |
+| `H` / `L` | Previous / next tab (the open files at the top) |
 | `Ctrl-d` / `Ctrl-u` | Half a page down / up, cursor centered |
 | `zz` `zt` `zb` | Put the line at the middle, top, bottom of the screen |
-| `Esc` | Clear search highlighting |
 | `Esc Esc` | In a terminal: back to normal mode |
 
 ## File tree (`<leader>e`)
