@@ -1,0 +1,2 @@
+# The AI CLI that ai-commit and ai-pr run: claude or copilot.
+ai_cli = "claude"
