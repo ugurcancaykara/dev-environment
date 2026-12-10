@@ -5,6 +5,9 @@
 {{- $email            := promptStringOnce . "email"            "Git email address" -}}
 {{- $signingkey       := promptStringOnce . "signingkey"       "GPG signing key ID (leave empty if none)" -}}
 
+# The folder chezmoi init used, so the other chezmoi commands find the repo without -S.
+sourceDir = {{ .chezmoi.sourceDir | quote }}
+
 [data]
     name             = {{ $name             | quote }}
     email            = {{ $email            | quote }}
@@ -13,3 +16,9 @@
 [git]
     autoCommit = false
     autoPush   = false
+
+# chezmoi apply -v sends its diffs to the pager and keeps the pager open until the apply ends. With less
+# (Oh My Zsh sets PAGER=less), less holds the keyboard while chezmoi or a script asks something, and the
+# apply hangs. Print the diffs straight to the terminal.
+[diff]
+    pager = ""

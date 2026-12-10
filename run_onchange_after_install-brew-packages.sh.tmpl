@@ -17,5 +17,7 @@ if [ ! -x "$HOME/.cargo/bin/cargo" ]; then
 fi
 export PATH="$HOME/.cargo/bin:$PATH"
 
-brew bundle --file={{ joinPath .chezmoi.sourceDir "Brewfile" | quote }}
+# --verbose shows brew's own output as it happens: downloads with their progress, then each install.
+# Without it, brew bundle prints only "Upgrading <name>" and shows the rest only when a step fails.
+brew bundle --verbose --file={{ joinPath .chezmoi.sourceDir "Brewfile" | quote }}
 {{ end -}}

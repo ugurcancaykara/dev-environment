@@ -2,6 +2,7 @@
 --   <leader>a  AI chat            codecompanion.lua (<leader>a: is in this file)
 --   <leader>c  code, per language c.lua, go.lua, rust.lua, typescript.lua; cs/cS treesitter-textobjects.lua
 --   <leader>d  debug              dap.lua
+--   <leader>e  file tree          nvim-tree.lua
 --   <leader>h  git hunks          gitsigns.lua (and tb, tw, tD, ih)
 --   <leader>t  toggles            dooing.lua (td), hardtime.lua (tH, tr), split-maximizer.lua (tm), init.lua (th);
 --                                 te and tv are in this file
@@ -34,8 +35,6 @@ map('n', '<leader>/', function()
     previewer = false,
   })
 end, 'Search in this file')
-
-map('n', '<leader>e', '<cmd>NvimTreeToggle<cr>', 'File tree')
 
 -- <leader>m: one terminal per repo.
 local repo_terms = {}

@@ -20,7 +20,7 @@ My macOS setup, managed with [chezmoi](https://www.chezmoi.io): dotfiles, the Ne
 | `run_onchange_after_install-other-tools.sh.tmpl` | last, until everything is installed | Claude Code, neorex and Peek (through `~/.config/rex/update.sh`). Skips what is already there. |
 | `run_onchange_after_install-copilot.sh.tmpl` | after the dotfiles, when `ai_cli` is `copilot` | Installs Copilot CLI to `~/.local/bin`. Log in once with `copilot login`. |
 | `.chezmoidata.toml` | template data | `ai_cli`: the AI CLI that `ai-commit` and `ai-pr` run, `claude` or `copilot` |
-| `.chezmoi.toml.tmpl` | creates `~/.config/chezmoi/chezmoi.toml` | Asks for `name`, `email` and `signingkey` on a new machine |
+| `.chezmoi.toml.tmpl` | creates `~/.config/chezmoi/chezmoi.toml` | Asks for `name`, `email` and `signingkey` on a new machine. Also records where the repo is and turns off the diff pager, which would otherwise hold the keyboard during `chezmoi apply -v`. |
 | `.chezmoiignore` | | Keeps `README.md` and `Brewfile` out of `~`, and keeps `chezmoi add` away from the files Rex, leaf and lazy.nvim write on each machine |
 
 Not in the repo: `~/.ssh/config` and the private keys; `~/.gitignore`, the global excludes file that `.gitconfig` points to; and `~/.gitconfig.local`, for settings that only make sense on one machine, such as `insteadOf` rules that send some GitHub orgs over SSH.
@@ -28,6 +28,12 @@ Not in the repo: `~/.ssh/config` and the private keys; `~/.gitignore`, the globa
 ## Setting up a new Mac
 
 The files assume Apple Silicon, with Homebrew in `/opt/homebrew`. Expect 30 to 60 minutes, most of it Homebrew and gcloud downloads.
+
+### Before you start
+
+- An Apple Silicon Mac with macOS 26 or newer. The `container` formula needs macOS 26; nothing else in the Brewfile needs more than macOS 15.
+- Xcode from the App Store. Install it first, since it's the biggest download, then accept its license with `sudo xcodebuild -license accept` or by opening Xcode once. Until you do, Homebrew stops with "You have not agreed to the Xcode license". `swiftlint` and `idb-companion` (Xcode 26 or newer) don't install without Xcode: `brew bundle` installs everything else, reports those two as failed, and the next `chezmoi apply` tries them again.
+- The Command Line Tools. The Homebrew installer in step 1 installs them. After a macOS update, update them in System Settings > Software Update: Homebrew can't build anything from source with tools older than the macOS version.
 
 ### 1. Install Homebrew
 
@@ -41,7 +47,7 @@ Add Homebrew to `PATH` as the installer says (usually `echo 'eval "$(/opt/homebr
 
 ```bash
 brew install chezmoi
-chezmoi init --apply --less-interactive ugurcancaykara/dev-environment
+chezmoi init --apply ugurcancaykara/dev-environment
 ```
 
 This clones the repo into `~/.local/share/chezmoi/` and asks for:
@@ -50,7 +56,7 @@ This clones the repo into `~/.local/share/chezmoi/` and asks for:
 - your git email
 - your GPG signing key ID, the 16-character ID from `gpg --list-secret-keys --keyid-format=long` (leave it empty if you don't sign commits)
 
-The answers go to `~/.config/chezmoi/chezmoi.toml`. Then chezmoi installs Oh My Zsh, writes the dotfiles, installs Rust and runs `brew bundle`, installs the gcloud components, and last installs Claude Code, neorex and Peek. `--less-interactive` makes it ask before it overwrites a file you already have. If `brew bundle` or a later script fails, the dotfiles are already in place: fix the problem and run `chezmoi apply -v` again. neorex and Peek need `gh auth login`; until then the script reports them as not installed, and the next apply tries again.
+The answers go to `~/.config/chezmoi/chezmoi.toml`. Then chezmoi installs Oh My Zsh, writes the dotfiles, installs Rust and runs `brew bundle`, installs the gcloud components, and last installs Claude Code, neorex and Peek. After those three questions it runs without stopping, except that `brew bundle` asks for your password when it installs or upgrades a cask that comes as a `.pkg` (Google Drive, Tailscale, the AWS Session Manager plugin). If `brew bundle` or a later script fails, the dotfiles are already in place: fix the problem and run `chezmoi apply -v` again. neorex and Peek need `gh auth login`; until then the script reports them as not installed, and the next apply tries again.
 
 ### 3. By hand
 
@@ -82,7 +88,7 @@ gcloud --version | head -1                  # gcloud
 
 It's my setup, so read it before you apply it.
 
-- chezmoi writes `~/.zshrc`, `~/.zshenv`, `~/.zprofile`, `~/.gitconfig`, `~/.config/nvim` and `~/.config/rex`. Without `--less-interactive` it overwrites the files you have without asking. To look first, run `chezmoi init <repo url>` without `--apply` and read `chezmoi diff`.
+- chezmoi writes `~/.zshrc`, `~/.zshenv`, `~/.zprofile`, `~/.gitconfig`, `~/.config/nvim` and `~/.config/rex`. It overwrites the files you have without asking. To look first, run `chezmoi init <repo url>` without `--apply` and read `chezmoi diff`.
 - `brew bundle` installs all 234 entries and upgrades the packages you already have. Delete the lines you don't want from `Brewfile` first. Lines with `trusted:` make your Homebrew trust those third-party taps, formulas and casks. The gcloud script downloads 32 more components.
 - `/opt/homebrew` is hard-coded, so the shell config breaks on an Intel Mac or Linux.
 - The other-tools script exits with an error until Claude Code, neorex and Peek are all installed, so every `chezmoi apply` ends in an error if you don't want them. Take out the parts you don't need.
@@ -102,6 +108,7 @@ It's my setup, so read it before you apply it.
 | See one file | `chezmoi diff ~/.zshrc` |
 | Apply | `chezmoi apply -v` |
 | Apply one file | `chezmoi apply -v ~/.zshrc` |
+| Apply over files you edited by hand (otherwise chezmoi stops and asks) | `chezmoi apply --force -v` |
 | Apply without the run scripts | `chezmoi apply --exclude=scripts -v` |
 | Pull from git and apply | `chezmoi update` |
 | Open a shell in the source dir | `chezmoi cd` |
@@ -153,7 +160,7 @@ Commit and push. The next `chezmoi apply` on any machine sees that `Brewfile` ch
 
 ### Adding a gcloud component
 
-Add its ID to the `components=` list in `run_onchange_install-gcloud-components.sh.tmpl`. `gcloud components list` shows the IDs.
+Add its ID to the `components=` list in `run_onchange_after_install-gcloud-components.sh.tmpl`. `gcloud components list` shows the IDs.
 
 ## Templates
 
@@ -176,9 +183,9 @@ To add a value:
 
 ## Local config
 
-`~/.config/chezmoi/chezmoi.toml` holds `data.name`, `data.email` and `data.signingkey`, plus `git.autoCommit = false` and `git.autoPush = false`.
+`~/.config/chezmoi/chezmoi.toml` holds `data.name`, `data.email` and `data.signingkey`, `sourceDir`, `git.autoCommit = false`, `git.autoPush = false` and `diff.pager = ""`.
 
-If the repo isn't at `~/.local/share/chezmoi/`, pass `-S <path>` to each `chezmoi` command. Don't add `sourceDir` to `chezmoi.toml` by hand: `chezmoi init` rewrites the file from the template and drops it.
+If you keep the repo somewhere other than `~/.local/share/chezmoi/`, run `chezmoi -S <path> init` once. The template writes that path to `sourceDir`, so the other commands find the repo without `-S`. Don't edit `chezmoi.toml` by hand: `chezmoi init` rewrites it from the template.
 
 ## Troubleshooting
 

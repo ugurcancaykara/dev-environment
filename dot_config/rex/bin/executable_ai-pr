@@ -3,7 +3,7 @@
 # from a branch into the base branch you pick.
 # lazygit runs it with C in the branches panel (~/.config/lazygit/config.yml):
 # `ai-pr --bases <branch>` fills the base branch menu, then
-# `ai-pr <branch> <base>` opens the pull request.
+# `ai-pr <branch> <base>` opens the pull request, or updates the open one.
 #
 # - The menu starts with the closest branch (the one <branch> has the fewest
 #   commits on top of), then the default branch, then the rest by date.
@@ -12,6 +12,9 @@
 #   and description.
 # - Nothing is pushed or opened until you press y (or d for a draft) after
 #   reading them. e opens them in $EDITOR first.
+# - If the branch already has an open pull request, the AI checks its title and
+#   description against the branch, and you see the lines it would change.
+#   y pushes and updates them, k pushes and keeps them.
 # - A branch you rewrote after pushing it (reset, amend, rebase) is force
 #   pushed with a lease, but only if every commit it replaces is one the
 #   branch had before (its reflog). If someone else pushed to it, it stops,
@@ -95,18 +98,19 @@ head=$1 base=$2
 [[ -n $head && -n $base ]] || die "usage: ai-pr [--dry-run] <branch> <base branch>"
 cli=$($ask --cli) || exit 1
 git show-ref -q --verify refs/heads/$head || die "there is no local branch $head"
+
+pr_json=$(gh pr list --head $head --state open --json url,title,body,baseRefName --jq '.[0] // empty') ||
+  (( dry )) || die "gh can't list pull requests here"
+if [[ -n $pr_json && $(jq -r .baseRefName <<<$pr_json) != $base ]]; then
+  base=$(jq -r .baseRefName <<<$pr_json)
+  print "The pull request goes into $base, so the branch is compared with $base."
+fi
 git fetch -q $remote $base || die "can't fetch $base from $remote"
 
 count=$(git rev-list --count $remote/$base..$head)
 (( count > 0 )) || die "$head has no commits that aren't in $remote/$base"
 
 if (( ! dry )); then
-  open_pr=$(gh pr list --head $head --state open --json url --jq '.[0].url // empty') || die "gh can't list pull requests here"
-  if [[ -n $open_pr ]]; then
-    print "A pull request for $head is already open: $open_pr"
-    exit 0
-  fi
-
   local_sha=$(git rev-parse $head)
   remote_sha=$(git ls-remote --heads $remote refs/heads/$head | cut -f1) || die "can't reach $remote"
   push= push_note=
@@ -321,6 +325,10 @@ context() {
     print "\n== Pull request template"
     cat $template
   fi
+  if [[ -n $pr_json ]]; then
+    print "\n== Current pull request"
+    cat $work/current
+  fi
 }
 
 prompt='Write the title and description of a GitHub pull request for the changes above.
@@ -349,12 +357,23 @@ Description:
 
 Reply with the title on the first line, an empty line, then the description, and nothing else.'
 
-print "● $cli is writing the pull request…"
+update_prompt='
+
+The pull request is already open. Its title and description are under "Current pull request", and the branch may have changed since they were written. Keep them where they still fit the changes above, and change only what is now wrong or missing, following the rules above. If nothing needs to change, reply with only the word UNCHANGED.'
+
 draft=$work/draft
-context | $ask "$prompt" >$draft || exit 1
+if [[ -n $pr_json ]]; then
+  jq -r '.title, "", (.body | gsub("\r"; ""))' <<<$pr_json >$work/current
+  print "● $cli is checking the title and description of $(jq -r .url <<<$pr_json)…"
+  context | $ask "$prompt$update_prompt" >$draft || exit 1
+  [[ ${$(head -n1 $draft)//[^A-Za-z]/} == UNCHANGED ]] && cp $work/current $draft
+else
+  print "● $cli is writing the pull request…"
+  context | $ask "$prompt" >$draft || exit 1
+fi
 [[ -n $(head -n1 $draft) ]] || die "$cli returned no title"
 
-while true; do
+while [[ -z $pr_json ]]; do
   print -P "\n%B$head → $base%b ($count $( (( count == 1 )) && print commit || print commits))\n"
   cat $draft
   print
@@ -364,6 +383,34 @@ while true; do
   print
   case $key in
     y|d) break ;;
+    e) ${EDITOR:-nvim} $draft ;;
+    *) print "Cancelled."; exit 1 ;;
+  esac
+done
+
+while [[ -n $pr_json ]]; do
+  print -P "\n%B$head → $base%b $(jq -r .url <<<$pr_json)\n"
+  if cmp -s $work/current $draft; then
+    print "The title and description still fit."
+    if [[ -z $push ]]; then
+      print "Nothing to push either."
+      exit 0
+    fi
+    keys="y: push  e: edit  n: cancel"
+  else
+    # The whole text, with the lines that change in red and green.
+    git --no-pager diff --no-index --color=always -U100000 $work/current $draft | tail -n +6
+    keys="y: push and update  k: keep the current text  e: edit  n: cancel"
+    [[ -z $push ]] && keys="y: update  e: edit  n: cancel"
+  fi
+  print
+  (( dry )) && exit 0
+  [[ -n $push_note ]] && print $push_note
+  read -k1 "key?$keys > "
+  print
+  case $key in
+    y) break ;;
+    k) cp $work/current $draft; break ;;
     e) ${EDITOR:-nvim} $draft ;;
     *) print "Cancelled."; exit 1 ;;
   esac
@@ -384,6 +431,15 @@ case $push in
       die "push rejected: $remote/$head changed after the check. Nothing was overwritten. Press C again."
     ;;
 esac
+
+if [[ -n $pr_json ]]; then
+  url=$(jq -r .url <<<$pr_json)
+  if ! cmp -s $work/current $draft; then
+    gh pr edit $url --title "$title" --body-file $draft.body || die "gh couldn't update $url"
+  fi
+  print "Done: $url"
+  exit 0
+fi
 
 args=(--base $base --head $head --title "$title" --body-file $draft.body)
 [[ $key == d ]] && args+=(--draft)
