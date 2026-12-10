@@ -211,7 +211,7 @@ If you started nvim with `nvim` or `nvim .`, the session saves by itself when yo
 
 | Key | Where to |
 |---|---|
-| `w` / `b` / `e` | Next word / start of the word / end of the word |
+| `e` / `b` | End of the word / start of the word. `w` saves the file; `dw`, `cw` and visual mode still use it for the next word |
 | `0` / `^` / `$` | Start of the line / first letter / end |
 | `f)` / `t)` | The next `)` on the line / just before it. `F)` `T)` go backwards |
 | `;` / `,` | Repeat the last `f` or `t` / in the opposite direction |
@@ -380,6 +380,7 @@ In these examples, `NEW` was copied first. What you copied isn't lost, so `.` re
 | `Ctrl-h` `j` `k` `l` | Go to the left, lower, upper, right window |
 | `Ctrl-w v` / `Ctrl-w s` | Open a split on the right / below |
 | `Ctrl-w q` | Close the window |
+| `w` | Save the file |
 | `q` | Close the file and its split, unsaved changes too. With no file left, quit Neovim |
 | `Q` | Close all files, unsaved changes too |
 | `H` / `L` | Previous / next tab (the open files at the top) |

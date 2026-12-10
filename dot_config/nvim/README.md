@@ -21,3 +21,4 @@ Put the folder at `~/.config/nvim` and open `nvim`. Plugins, LSPs and formatters
 - [doc/practice.md](doc/practice.md): every key binding, with examples
 - [doc/plugins.md](doc/plugins.md): what each plugin does here
 - [doc/codecompanion.md](doc/codecompanion.md): chatting with Claude, editing files, code review and Vim commands (`<leader>a`)
+- [doc/warnings.md](doc/warnings.md): where this config changes what a Vim key does by default

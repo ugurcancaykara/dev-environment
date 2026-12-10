@@ -120,7 +120,8 @@ vim.api.nvim_create_autocmd('TextYankPost', {
   desc = 'Highlight when yanking (copying) text',
   group = vim.api.nvim_create_augroup('kickstart-highlight-yank', { clear = true }),
   callback = function()
-    vim.hl.on_yank()
+    -- hl_op replaces on_yank in Neovim 0.13; older versions only have on_yank.
+    (vim.hl.hl_op or vim.hl.on_yank)()
   end,
 })
 

@@ -97,6 +97,20 @@ vim.keymap.set('n', '<leader>O', function()
   end
 end, { desc = 'Open in Peek' })
 
+-- [[ w: save ]]
+-- Only normal mode: dw, cw and w in visual mode still move by word. Help, the lists and plugin
+-- windows aren't files, so there w stays a motion.
+vim.keymap.set('n', 'w', function()
+  if vim.bo.buftype ~= '' then
+    return 'w'
+  end
+  -- A new buffer has no name yet: type one.
+  if vim.api.nvim_buf_get_name(0) == '' then
+    return ':write '
+  end
+  return '<cmd>write<cr>'
+end, { expr = true, desc = 'Save the file' })
+
 -- [[ q and Q: close files ]]
 -- They replace Vim's q (macro recording) and Q (replay the last macro). nvim-tree, help, quickfix and
 -- other plugin windows keep their own q.

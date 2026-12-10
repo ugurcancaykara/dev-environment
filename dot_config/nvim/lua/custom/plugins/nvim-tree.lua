@@ -29,6 +29,54 @@ local function close_tree()
   end
 end
 
+-- neorex only. neorex shows each window in its own pane as an external window, and nvim-tree's window
+-- picker skips external windows. With nothing to pick, nvim-tree opened the file in the tree's own
+-- window and shrank that window to the tree's width, and neorex shrank its pane in Rex to match. Use the
+-- file window used last instead, or open a new one beside the tree.
+local function neorex_target()
+  local tree = require('nvim-tree.api').tree.winid()
+  local function usable(win)
+    return win ~= 0
+      and win ~= tree
+      and vim.api.nvim_win_is_valid(win)
+      and vim.api.nvim_win_get_config(win).relative == ''
+      and vim.bo[vim.api.nvim_win_get_buf(win)].buftype == ''
+  end
+  local prev = vim.fn.win_getid(vim.fn.winnr '#')
+  if usable(prev) then
+    return prev
+  end
+  for _, win in ipairs(vim.api.nvim_tabpage_list_wins(0)) do
+    if usable(win) then
+      return win
+    end
+  end
+  local before = tree and vim.api.nvim_win_get_width(tree)
+  vim.cmd 'belowright vnew'
+  local win = vim.api.nvim_get_current_win()
+  -- Shrink the tree to its width once neorex has given the new window its pane and the tree's pane its
+  -- new width. Before that the tree's pane has a border only on its left, and Rex would move that one.
+  -- If that doesn't happen within 2 seconds, the tree keeps half of the space.
+  local tries, timer = 0, vim.uv.new_timer()
+  timer:start(
+    20,
+    20,
+    vim.schedule_wrap(function()
+      tries = tries + 1
+      local ok, c = pcall(vim.api.nvim_win_get_config, win)
+      local ready = ok and c.external and tree and vim.api.nvim_win_is_valid(tree) and vim.api.nvim_win_get_width(tree) < before
+      if not ok or ready or tries >= 100 then
+        timer:stop()
+        timer:close()
+        if ready then
+          require('nvim-tree.api').tree.resize()
+        end
+      end
+    end)
+  )
+  return win
+end
+
 local function my_on_attach(bufnr)
   local api = require 'nvim-tree.api'
 
@@ -74,6 +122,13 @@ return {
       },
       view = {
         width = 38,
+      },
+      actions = {
+        open_file = {
+          window_picker = { picker = vim.g.neorex and neorex_target or 'default' },
+          -- In neorex this resize reached Rex before the file's pane did; neorex_target resizes later.
+          resize_window = not vim.g.neorex,
+        },
       },
       renderer = {
         group_empty = true,
