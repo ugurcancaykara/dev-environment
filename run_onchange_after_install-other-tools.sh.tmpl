@@ -19,12 +19,6 @@ else
   curl -fsSL https://claude.ai/install.sh | bash || fail claude "installer failed"
 fi
 
-# The Brewfile's go line builds SigNoz's MCP server as "server". Link it as signoz-mcp-server.
-GOBIN="${GOBIN:-$HOME/go/bin}"
-if [ -e "$GOBIN/signoz-mcp-server" ]; then echo "  ok signoz-mcp-server"
-elif [ -x "$GOBIN/server" ]; then ln -s server "$GOBIN/signoz-mcp-server" && echo "  -> signoz-mcp-server"
-else fail signoz-mcp-server "$GOBIN/server is missing (brew bundle builds it)"; fi
-
 # neorex (built from source with our patches) and Peek. ~/.config/rex/update.sh --apply installs and updates both.
 if [ -x "$HOME/.local/bin/neorex" ] && [ -e "$HOME/.local/bin/peek" ]; then echo "  ok neorex, peek"
 elif ! gh auth status >/dev/null 2>&1; then fail "neorex+peek" "log in with 'gh auth login' first"

@@ -170,7 +170,6 @@ brew "yamale"          # YAML schema check, which ct uses
 brew "chart-releaser"  # cr: publishes charts to GitHub Pages
 brew "kustomize"
 brew "kubebuilder"     # operator scaffolding
-brew "operator-sdk"    # operator scaffolding
 brew "ko"              # builds Go apps into images
 
 # --- Containers and images ---
@@ -260,7 +259,6 @@ brew "mtr"            # traceroute and ping together
 brew "telnet"
 brew "sshpass"        # SSH with a password from a script
 brew "rclone"         # syncs with cloud storage
-brew "ntfy"           # push notifications to your phone
 cask "tailscale-app"  # Tailscale
 
 # --- macOS ---
@@ -273,9 +271,6 @@ brew "aaronkwhite/tap/lin", trusted: true            # Linear CLI
 uv "claude-swap[menubar]"                            # switches between Claude Code accounts
 npm "@agentclientprotocol/claude-agent-acp"          # Claude Code over ACP, for codecompanion.nvim
 npm "@colbymchenry/codegraph"                        # code graph for agents
-go "github.com/SigNoz/signoz-mcp-server/cmd/server"  # SigNoz MCP server (linked as signoz-mcp-server)
-npm "n8n-mcp"                                        # n8n
-npm "mcp-google-workspace"                           # Drive, Sheets, Gmail, Calendar
 npm "grok-bot-cli"                                   # Grok Bot agents and groups
 
 # --- Libraries ---
