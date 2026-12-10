@@ -34,3 +34,8 @@ export FZF_DEFAULT_OPTS="\
 --no-bold \
 --preview-window border-sharp" 
 [ ! -f "$HOME/.cargo/env" ] || . "$HOME/.cargo/env"
+
+
+### AI ###
+# ai-commit and ai-pr run this CLI (~/.config/rex/bin/ai-ask). chezmoi takes it from .chezmoidata.toml.
+export AI_CLI={{ .ai_cli }}

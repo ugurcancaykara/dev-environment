@@ -1,0 +1,390 @@
+#!/usr/bin/env zsh
+# ai-pr: an AI writes the title and description, and gh opens a pull request
+# from a branch into the base branch you pick.
+# lazygit runs it with C in the branches panel (~/.config/lazygit/config.yml):
+# `ai-pr --bases <branch>` fills the base branch menu, then
+# `ai-pr <branch> <base>` opens the pull request.
+#
+# - The menu starts with the closest branch (the one <branch> has the fewest
+#   commits on top of), then the default branch, then the rest by date.
+# - The AI is asked through ai-ask, so it gets no tools. It reads the commits,
+#   the diff and the repo's pull request template and returns only the title
+#   and description.
+# - Nothing is pushed or opened until you press y (or d for a draft) after
+#   reading them. e opens them in $EDITOR first.
+# - A branch you rewrote after pushing it (reset, amend, rebase) is force
+#   pushed with a lease, but only if every commit it replaces is one the
+#   branch had before (its reflog). If someone else pushed to it, it stops,
+#   lists their commits and prints the commands that keep them.
+# - Version bumps in the diff (modules, packages, images, actions, anything
+#   pinned to a version, tag or commit) get the upstream changes between the
+#   two versions: a quick AI call lists the bumps, then gh reads the release
+#   notes, the commit subjects and the code diff. Only GitHub repos that gh
+#   can read; the rest are left out.
+# - Lock files and vendored code stay out of the diff the AI reads. The file
+#   list still shows them.
+# - --dry-run prints the title and description and stops.
+
+emulate -L zsh
+setopt pipefail
+
+# lazygit and Rex's floating panes don't load ~/.zshrc, which adds ~/.local/bin (gh).
+path=("$HOME/.local/bin" /opt/homebrew/bin $path)
+ask=${0:A:h}/ai-ask
+
+remote=origin
+
+die() {
+  print -u2 "ai-pr: $*"
+  exit 1
+}
+
+default_branch() {
+  local ref
+  if ref=$(git symbolic-ref -q --short refs/remotes/$remote/HEAD 2>/dev/null); then
+    print -r -- ${ref#$remote/}
+  else
+    gh repo view --json defaultBranchRef --jq .defaultBranchRef.name 2>/dev/null
+  fi
+}
+
+# True if the branch pointed at commit $1, or at a commit that contains it, at some point.
+had_commit() {
+  local c
+  for c in ${(f)"$(git reflog show --format=%H refs/heads/$head 2>/dev/null | head -n 500)"}; do
+    git merge-base --is-ancestor $1 $c 2>/dev/null && return 0
+  done
+  return 1
+}
+
+git rev-parse --is-inside-work-tree >/dev/null 2>&1 || die "not inside a git repository"
+
+if [[ $1 == --bases ]]; then
+  head=${2:-$(git branch --show-current)}
+  def=$(default_branch)
+  branches=(${(f)"$(git for-each-ref --sort=-committerdate --format='%(refname:lstrip=3)' refs/remotes/$remote)"})
+  branches=(${branches:#(HEAD|$head)})
+  best= best_n=
+  for b in $branches[1,50]; do
+    n=$(git rev-list --count $remote/$b..$head 2>/dev/null) || continue
+    (( n == 0 )) && continue
+    if [[ -z $best_n ]] || (( n < best_n )); then
+      best=$b best_n=$n
+    elif (( n == best_n )) && [[ $b == $def ]]; then
+      best=$b
+    fi
+  done
+  if [[ -n $best && $best == $def ]]; then
+    print -r -- "$def  (default, closest)"
+  else
+    [[ -n $best ]] && print -r -- "$best  (closest)"
+    [[ -n $def ]] && print -r -- "$def  (default)"
+  fi
+  for b in $branches; do
+    [[ $b != $best && $b != $def ]] && print -r -- $b
+  done
+  exit 0
+fi
+
+dry=0
+if [[ $1 == --dry-run ]]; then
+  dry=1
+  shift
+fi
+head=$1 base=$2
+[[ -n $head && -n $base ]] || die "usage: ai-pr [--dry-run] <branch> <base branch>"
+cli=$($ask --cli) || exit 1
+git show-ref -q --verify refs/heads/$head || die "there is no local branch $head"
+git fetch -q $remote $base || die "can't fetch $base from $remote"
+
+count=$(git rev-list --count $remote/$base..$head)
+(( count > 0 )) || die "$head has no commits that aren't in $remote/$base"
+
+if (( ! dry )); then
+  open_pr=$(gh pr list --head $head --state open --json url --jq '.[0].url // empty') || die "gh can't list pull requests here"
+  if [[ -n $open_pr ]]; then
+    print "A pull request for $head is already open: $open_pr"
+    exit 0
+  fi
+
+  local_sha=$(git rev-parse $head)
+  remote_sha=$(git ls-remote --heads $remote refs/heads/$head | cut -f1) || die "can't reach $remote"
+  push= push_note=
+  if [[ -z $remote_sha ]]; then
+    push=new push_note="Pushes $head to $remote first (it isn't there yet)."
+  elif [[ $remote_sha != $local_sha ]]; then
+    git fetch -q $remote "+refs/heads/${head}:refs/remotes/${remote}/${head}" || die "can't fetch $head from $remote"
+    remote_sha=$(git rev-parse $remote/$head)
+    if git merge-base --is-ancestor $remote_sha $local_sha; then
+      push=update push_note="Pushes the new commits on $head to $remote first."
+    else
+      # A commit only on the remote may be replaced only if it is one this
+      # branch had before you rewrote it. Anyone else's commit stays.
+      lines=() mine=() theirs=()
+      for c in ${(f)"$(git rev-list $local_sha..$remote_sha)"}; do
+        if had_commit $c; then
+          mine+=($c) lines+=("  $(git log -1 --format='%h %an: %s' $c) (yours, from before the rewrite)")
+        else
+          theirs+=($c) lines+=("  $(git log -1 --format='%h %an: %s' $c) (not in $head)")
+        fi
+      done
+      if (( ${#theirs} )); then
+        if (( ! ${#mine} )); then
+          fix="Put your commits on top of them, then press C again:
+  git switch $head && git pull --rebase $remote $head"
+        else
+          # Their commits are on top of your old ones: keep them, and add the
+          # difference between your old and new commits as a new commit.
+          fix="A force push would remove the commits marked \"not in $head\". Keep them, and turn your rewrite into a new commit on top of them:
+  git switch $head
+  git reset --keep $remote/$head
+  git diff ${mine[1]:0:12} ${local_sha:0:12} | git apply -3
+Then commit, and press C again."
+          for c in $theirs; do
+            git merge-base --is-ancestor $c $mine[1] && fix="Their commits are mixed with your old ones. Rewrite $head on top of $remote/$head by hand, then press C again."
+          done
+        fi
+        die "$remote/$head has commits that $head doesn't:
+${(F)lines}
+$fix"
+      fi
+      push=force
+      push_note="Force pushes $head first, which replaces these commits on $remote:
+${(F)lines}"
+    fi
+  fi
+fi
+
+root=$(git rev-parse --show-toplevel)
+cd $root || die "can't cd to $root"
+work=$(mktemp -d "${TMPDIR:-/tmp}/ai-pr.XXXXXX") || die "can't make a temp directory"
+trap 'rm -rf $work' EXIT
+template=
+for f in .github/pull_request_template.md .github/PULL_REQUEST_TEMPLATE.md docs/pull_request_template.md \
+  docs/PULL_REQUEST_TEMPLATE.md pull_request_template.md PULL_REQUEST_TEMPLATE.md; do
+  [[ -f $root/$f ]] && { template=$root/$f; break }
+done
+
+lockfiles=(':(exclude,glob)**/*.lock' ':(exclude,glob)**/*.lockb' ':(exclude,glob)**/go.sum'
+  ':(exclude,glob)**/go.work.sum' ':(exclude,glob)**/package-lock.json' ':(exclude,glob)**/npm-shrinkwrap.json'
+  ':(exclude,glob)**/pnpm-lock.yaml' ':(exclude,glob)**/.terraform.lock.hcl' ':(exclude,glob)**/Package.resolved'
+  ':(exclude,glob)**/gradle.lockfile' ':(exclude,glob)**/vendor/**' ':(exclude,glob)**/node_modules/**')
+
+bump_prompt='List the version changes of dependencies in the diff above: modules, packages, container images, actions, charts, tools, anything pinned to a version, tag or commit. For each one give:
+- name: as the diff names it.
+- from and to: the old and new version. For a range or constraint such as ^3.22.0 or ~> 5.30, give the version in it. For a commit SHA with the version in a comment next to it, give that version; without one, give the SHA.
+- repo: the GitHub repository it is published from, as owner/name. Take it from the diff when the diff shows it (a github.com URL, a Go module path, an action). Otherwise give the repository you know it comes from, or an empty string if you do not know.
+The same change in several files counts once.
+
+Reply with only a JSON array with one object per change, with the keys name, repo, from and to. Reply [] if the diff changes no versions.'
+
+# The tag, SHA or branch that a version names in a repo: 5.30 can be v5.30.0.
+resolve_ref() {
+  local repo=$1 v=${2//[~^>=<! ]/} c
+  local -a cands=($v v$v ${v#v})
+  [[ ${v#v} =~ '^[0-9]+\.[0-9]+$' ]] && cands+=(${v#v}.0 v${v#v}.0)
+  for c in ${(u)cands}; do
+    gh api "repos/$repo/commits/$c" --silent 2>/dev/null && { print -r -- $c; return 0 }
+  done
+  return 1
+}
+
+# Release notes of the releases after $lo up to $hi, oldest first, each cut to
+# its share of $budget bytes.
+release_filter='def ver: [splits("[.+-]") | (tonumber? // 0)];
+  [.[] | select(.draft | not) | select($pre or (.prerelease | not))
+    | select(.tag_name | startswith($pf)) | (.tag_name[($pf | length):]) as $v
+    | select($v | test("^[0-9]")) | select(($v | ver) > ($lo | ver) and ($v | ver) <= ($hi | ver))
+    | {tag: .tag_name, v: ($v | ver), body: (.body // "")}]
+  | sort_by(.v) | (($budget | tonumber) / ([length, 1] | max) | floor) as $cap
+  | .[] | "--- \(.tag)\n\(.body[0:$cap])"'
+older_seen='def ver: [splits("[.+-]") | (tonumber? // 0)];
+  any(.[]; (.tag_name | startswith($pf)) and (.tag_name[($pf | length):] | test("^[0-9]") and (ver <= ($lo | ver))))'
+# Upstream files that don't change what users get.
+skip_files='(^|/)(tests?|testdata|__tests__|spec|docs?|examples?|website|\.github|\.changelog|vendor|node_modules)/|_test\.go$|\.(test|spec)\.[a-z]+$|\.mdx?$|(^|/)CHANGELOG|\.lock$|(^|/)go\.sum$|package-lock\.json$|pnpm-lock\.yaml$'
+
+# What changed upstream for one bump, read with gh (GET requests only): the
+# release notes between the two versions, the commit subjects and the code
+# diff. $1 is its size budget in bytes.
+upstream_changes() {
+  local budget=$1 name=$2 repo=$3 from=$4 to=$5 f t cmp pf lo hi pre page notes= commits code note=
+  local -a pages
+  f=$(resolve_ref $repo $from) && t=$(resolve_ref $repo $to) || return 1
+  cmp=$(gh api "repos/$repo/compare/$f...$t" 2>/dev/null) || return 1
+
+  pf=${t%%[0-9]*} lo=${f#${f%%[0-9]*}} hi=${t#$pf}
+  if [[ ${f%%[0-9]*} == $pf && $lo == [0-9]*.* && $hi == [0-9]*.* ]]; then
+    pre=false; [[ $hi == *-* ]] && pre=true
+    for page in {1..5}; do
+      pages+=("$(gh api "repos/$repo/releases?per_page=100&page=$page" 2>/dev/null)") || break
+      [[ $(jq length <<<$pages[-1]) == 0 ]] && break
+      jq -e --arg pf "$pf" --arg lo $lo "$older_seen" <<<$pages[-1] >/dev/null && break
+    done
+    notes=$(print -r -- $pages | jq -rs --arg pf "$pf" --arg lo $lo --arg hi $hi --argjson pre $pre \
+      --arg budget $(( budget * 2 / 5 )) "add | $release_filter")
+  fi
+
+  commits=$(jq -r '.commits[].commit.message | split("\n")[0] | select(startswith("Merge ") | not)' <<<$cmp |
+    head -c $(( budget * 3 / 20 )))
+  (( $(jq .total_commits <<<$cmp) > 250 )) && note=", the list has the last 250 of $(jq .total_commits <<<$cmp)"
+  code=$(jq -r --arg skip $skip_files '.files[] | select(.filename | test($skip) | not)
+    | "--- \(.filename) (\(.status))\n\(.patch // "(no diff: binary or too large)")"' <<<$cmp)
+  local left=$(( budget - ${#notes} - ${#commits} ))
+  (( left < 2000 )) && left=2000
+  (( ${#code} > left )) && code="${code[1,left]}
+[The rest of the code diff is cut.]"
+
+  print -r -- "== $name ($repo): $from → $to"
+  print -r -- "Compare: $(jq -r .html_url <<<$cmp)"
+  if [[ -n $notes ]]; then
+    print -r -- "Release notes:"$'\n'$notes
+  else
+    print "No release notes for these versions."
+  fi
+  print -r -- "Commit subjects$note:"$'\n'$commits
+  print -r -- "Code changes, without tests, docs and CI:"$'\n'$code
+}
+
+bump_diff=$(git diff $remote/$base...$head -- . $lockfiles)
+upstream=() bump_files=()
+if grep -qE '^-.*([0-9]+\.[0-9]+|[0-9a-f]{40})' <<<$bump_diff &&
+  grep -qE '^\+.*([0-9]+\.[0-9]+|[0-9a-f]{40})' <<<$bump_diff; then
+  print "● $cli is looking for version bumps…"
+  (( ${#bump_diff} > 100000 )) && print "  The diff is over 100 KB. Bumps after that point aren't looked up."
+  list=
+  # The JSON array is taken from the first [ to the last ], in case words come with it.
+  if ! out=$(head -c 100000 <<<$bump_diff | $ask --fast "$bump_prompt") ||
+    ! list=$(jq -c '.[] | select((.repo // "") != "" and (.to // "") != "")' <<<"[${${out#*\[}%\]*}]" 2>/dev/null); then
+    print "  $cli didn't return a list of bumps, so none are looked up."
+  fi
+  bumps=(${(f)"$(sort -u <<<$list)"})
+  added=$(grep '^+' <<<$bump_diff)
+  # A bump whose new version isn't on an added line is one the AI made up.
+  real=()
+  for b in $bumps; do
+    to=$(jq -r .to <<<$b)
+    grep -qF -- "${to//[~^>=<! ]/}" <<<$added && real+=($b)
+  done
+  bumps=($real)
+  n=${#bumps}
+  budget=$(( 200000 / (n > 0 ? n : 1) ))
+  (( budget > 60000 )) && budget=60000
+  (( budget < 8000 )) && budget=8000
+  for i in {1..$n}; do
+    (( n )) || break
+    upstream_changes $budget "$(jq -r .name <<<$bumps[i])" "$(jq -r .repo <<<$bumps[i])" \
+      "$(jq -r .from <<<$bumps[i])" "$(jq -r .to <<<$bumps[i])" >$work/upstream.$i 2>/dev/null &
+    (( i % 6 == 0 )) && wait
+  done
+  wait
+  for i in {1..$n}; do
+    (( n )) || break
+    print -r -- "  $(jq -r '"\(.name): \(.from) → \(.to) (\(.repo))"' <<<$bumps[i])"
+    if [[ -s $work/upstream.$i ]]; then
+      upstream+=("$(<$work/upstream.$i)")
+    else
+      print "    no upstream changes found"
+    fi
+  done
+  # The files that pin the versions, for what this repo uses of each dependency.
+  for f in ${(f)"$(git diff --name-only $remote/$base...$head -- . $lockfiles)"}; do
+    fadded=$(git diff $remote/$base...$head -- $f | grep '^+')
+    for b in $bumps; do
+      to=$(jq -r .to <<<$b)
+      if grep -qF -- "${to//[~^>=<! ]/}" <<<$fadded; then
+        bump_files+=("--- $f"$'\n'"$(git show $head:$f 2>/dev/null | head -c 15000)")
+        break
+      fi
+    done
+  done
+fi
+
+limit=300000
+context() {
+  print "Branch: $head, into $base, $count commits."
+  print "\n== Commit messages, oldest first"
+  git log --reverse --format='--- %s%n%b' $remote/$base..$head
+  print "\n== Files changed"
+  git diff --stat $remote/$base...$head
+  print "\n== Diff, without lock files"
+  git diff $remote/$base...$head -- . $lockfiles | head -c $limit
+  (( $(git diff $remote/$base...$head -- . $lockfiles | wc -c) > limit )) && print "\n[The diff is longer; the rest is cut.]"
+  if (( ${#bump_files} )); then
+    print "\n== Files with the version bumps, as on $head"
+    print -r -- ${(F)bump_files} | head -c 60000
+  fi
+  if (( ${#upstream} )); then
+    print "\n== Upstream changes of the version bumps"
+    print -r -- ${(pj:\n\n:)upstream}
+  fi
+  if [[ -n $template ]]; then
+    print "\n== Pull request template"
+    cat $template
+  fi
+}
+
+prompt='Write the title and description of a GitHub pull request for the changes above.
+
+Title: a Conventional Commit summary line, `type(scope): description`.
+- type is the one for the main change: feat, fix, docs, refactor, perf, test, build, ci, style, revert or chore.
+- scope is optional: one lowercase word for the part of the repo the change is in.
+- description: imperative mood, starts with a lowercase letter, no period at the end. The whole title stays under 72 characters.
+- Put `!` before the colon if the change breaks something for people who use the code.
+- A change that only bumps versions is chore(deps), such as `chore(deps): bump vpc module to v5.4.0`.
+
+Description:
+- Write it the way the author would explain the change to a colleague: what changed and why, in plain sentences. Start with the change itself.
+- Keep it as short as the change allows. A small change gets one or two sentences. Use a list only for several separate changes, one line each.
+- Add what the diff does not show, such as the reason for an approach, a known limitation, or something left for later. Leave out what the diff already shows line by line.
+- Do not write "This PR", headings, checklists, a test plan, a summary at the end, bold text, emoji or dashes between clauses.
+- Do not give the reviewer instructions or requests, such as "please review" or "make sure to".
+- Do not claim anything the commits and the diff do not show, such as tests having been run.
+- Do not use words like comprehensive, robust, seamless, enhance, ensure, streamline, leverage or crucial.
+- One paragraph or list item per line; do not wrap lines by hand.
+- For each version bump in the upstream changes, write one line with its name, the old and new version and the compare link. Under it, list every breaking change, then at most three other changes that touch what this repository uses (see the files with the bumps). A few plain words each, without labels such as Fix: or Added:. If nothing matters here, leave just the line.
+- The release notes can miss things. If the commit subjects or the code diff show a change that matters here and the notes do not mention it, such as a new required input, a changed default or a removed output, list it with the others. Do not add anything the notes, commits or code do not show.
+- Do not write a sentence that only names the bumps; the bump lines do that. If the change only bumps versions, the bump lines are the whole description.
+- If a pull request template is included, keep its headings and fill them in. Leave a section empty rather than make up its content.
+- Write in the language of the commit messages.
+
+Reply with the title on the first line, an empty line, then the description, and nothing else.'
+
+print "● $cli is writing the pull request…"
+draft=$work/draft
+context | $ask "$prompt" >$draft || exit 1
+[[ -n $(head -n1 $draft) ]] || die "$cli returned no title"
+
+while true; do
+  print -P "\n%B$head → $base%b ($count $( (( count == 1 )) && print commit || print commits))\n"
+  cat $draft
+  print
+  (( dry )) && exit 0
+  [[ -n $push_note ]] && print $push_note
+  read -k1 "key?y: open  d: draft  e: edit  n: cancel > "
+  print
+  case $key in
+    y|d) break ;;
+    e) ${EDITOR:-nvim} $draft ;;
+    *) print "Cancelled."; exit 1 ;;
+  esac
+done
+
+title=$(head -n1 $draft)
+tail -n +2 $draft | sed '/./,$!d' >$draft.body
+[[ -n $title ]] || die "the title is empty"
+
+case $push in
+  new | update)
+    git push -u $remote $head || die "push failed. Push $head yourself (P in lazygit), then press C again."
+    ;;
+  force)
+    # The lease names the commit checked above, so a push that lands on the
+    # remote while you read the text makes this fail instead of overwriting it.
+    git push -u --force-with-lease=refs/heads/${head}:${remote_sha} $remote $head ||
+      die "push rejected: $remote/$head changed after the check. Nothing was overwritten. Press C again."
+    ;;
+esac
+
+args=(--base $base --head $head --title "$title" --body-file $draft.body)
+[[ $key == d ]] && args+=(--draft)
+gh pr create $args

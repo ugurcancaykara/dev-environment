@@ -12,12 +12,14 @@ tap "oven-sh/bun"
 tap "pgrundev/tap"
 tap "rawnly/amber", "https://github.com/rawnly/amber", trusted: { formulae: ["amber-rex"] }
 tap "skyhook-io/tap"
+tap "terraform-linters/tap"
 
 # --- Terminal ---
 brew "powerlevel10k"            # zsh prompt
 brew "zsh-autosuggestions"      # suggests the rest of a command from history
 brew "zsh-syntax-highlighting"  # colors the command line as you type
 brew "zsh-you-should-use"       # shows the alias when you type a command that has one
+brew "fzf-tab"                  # Tab completion opens an fzf list
 brew "direnv"                   # loads a folder's .envrc when you cd into it
 brew "zoxide"                   # z: cd to folders you use often
 brew "fzf"                      # fuzzy finder
@@ -177,15 +179,15 @@ brew "crane"      # works with images in a registry
 brew "skopeo"     # copies and inspects images
 
 # --- Platform (IaC) development ---
-brew "tfenv"           # Terraform versions
-brew "tgenv"           # Terragrunt versions
-brew "opentofu"        # tofu
-brew "terramate"       # Terraform stacks
-brew "terraform-ls"    # language server
-brew "terraform-docs"  # README from a module
-brew "tflint"          # linter
-brew "tfsec"           # security scanner
-brew "checkov"         # security scanner for IaC
+brew "tfenv"                                        # Terraform versions
+brew "tgenv"                                        # Terragrunt versions
+brew "opentofu"                                     # tofu
+brew "terramate"                                    # Terraform stacks
+brew "terraform-ls"                                 # language server
+brew "terraform-docs"                               # README from a module
+cask "terraform-linters/tap/tflint", trusted: true  # linter
+brew "tfsec"                                        # security scanner
+brew "checkov"                                      # security scanner for IaC
 brew "pulumi"
 brew "ansible"
 brew "ansible-lint"

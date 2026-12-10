@@ -74,5 +74,7 @@ complete -o nospace -C /opt/homebrew/bin/terraform terraform
 # --- Plugins from Homebrew (syntax highlighting has to be last) ---
 # you-should-use prints the alias when you type a command that has one, like gst for git status.
 [[ ! -r ${HOMEBREW_PREFIX:-/opt/homebrew}/share/zsh-you-should-use/you-should-use.plugin.zsh ]] || source ${HOMEBREW_PREFIX:-/opt/homebrew}/share/zsh-you-should-use/you-should-use.plugin.zsh
+# fzf-tab opens Tab completion in an fzf list. It has to load after compinit and before autosuggestions.
+[[ ! -r ${HOMEBREW_PREFIX:-/opt/homebrew}/share/fzf-tab/fzf-tab.zsh ]] || source ${HOMEBREW_PREFIX:-/opt/homebrew}/share/fzf-tab/fzf-tab.zsh
 [[ ! -r ${HOMEBREW_PREFIX:-/opt/homebrew}/share/zsh-autosuggestions/zsh-autosuggestions.zsh ]] || source ${HOMEBREW_PREFIX:-/opt/homebrew}/share/zsh-autosuggestions/zsh-autosuggestions.zsh
 [[ ! -r ${HOMEBREW_PREFIX:-/opt/homebrew}/share/zsh-syntax-highlighting/zsh-syntax-highlighting.zsh ]] || source ${HOMEBREW_PREFIX:-/opt/homebrew}/share/zsh-syntax-highlighting/zsh-syntax-highlighting.zsh

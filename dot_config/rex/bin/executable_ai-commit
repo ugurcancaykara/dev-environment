@@ -1,0 +1,67 @@
+#!/usr/bin/env zsh
+# ai-commit: an AI writes the message, and what is staged is committed with it.
+# lazygit runs it with C in the files panel (~/.config/lazygit/config.yml).
+#
+# - Only staged changes are committed. With nothing staged it stops.
+# - The AI reads the staged diff and the recent commit subjects through ai-ask
+#   and only returns the message; git commit runs here.
+# - The message is a Conventional Commit, with the types of commitlint's
+#   config-conventional. A summary line that isn't one gets a warning.
+# - Lock files and vendored code stay out of the diff the AI reads. The file
+#   list still shows them.
+
+emulate -L zsh
+setopt pipefail
+
+ask=${0:A:h}/ai-ask
+
+die() {
+  print -u2 "ai-commit: $*"
+  exit 1
+}
+
+git rev-parse --is-inside-work-tree >/dev/null 2>&1 || die "not inside a git repository"
+git diff --cached --quiet && die "nothing is staged. Stage files first (space or a in lazygit)."
+cli=$($ask --cli) || exit 1
+
+lockfiles=(':(exclude,glob)**/*.lock' ':(exclude,glob)**/*.lockb' ':(exclude,glob)**/go.sum'
+  ':(exclude,glob)**/go.work.sum' ':(exclude,glob)**/package-lock.json' ':(exclude,glob)**/npm-shrinkwrap.json'
+  ':(exclude,glob)**/pnpm-lock.yaml' ':(exclude,glob)**/.terraform.lock.hcl' ':(exclude,glob)**/Package.resolved'
+  ':(exclude,glob)**/gradle.lockfile' ':(exclude,glob)**/vendor/**' ':(exclude,glob)**/node_modules/**')
+
+limit=200000
+context() {
+  print "== Recent commit subjects"
+  git log -n 15 --format=%s 2>/dev/null
+  print "\n== Staged files"
+  git diff --cached --stat
+  print "\n== Staged diff, without lock files"
+  git diff --cached -- . $lockfiles | head -c $limit
+  if (( $(git diff --cached -- . $lockfiles | wc -c) > limit )); then
+    print "\n[The diff is longer; the rest is cut.]"
+  fi
+}
+
+prompt='Write the commit message for the staged changes above, as a Conventional Commit.
+
+- The summary line is `type(scope): description`.
+  - type: feat (new behavior), fix (bug fix), docs (documentation only), refactor (code change that is neither), perf, test, build (build system or dependencies), ci, style (formatting only), revert, or chore (anything else, such as config and tooling). If the change does several things, use the type of the main one.
+  - scope: optional. One lowercase word for the part of the repo the change is in, such as nvim or zsh. Reuse a scope from the recent subjects when one fits.
+  - description: imperative mood, starts with a lowercase letter, no period at the end. The whole line stays under 72 characters.
+  - A breaking change gets `!` before the colon and a `BREAKING CHANGE: <what breaks>` line at the end of the body.
+- Add a body only when the change needs explaining: an empty line after the summary line, then the body wrapped at 72 characters.
+- Write in the language of the recent commit subjects.
+- No Co-Authored-By, "Generated with" or other attribution lines.
+
+Reply with the commit message only, with nothing before or after it.'
+
+print "● $cli is writing the commit message…"
+msg=$(context | $ask "$prompt") || exit 1
+[[ -n ${msg//[[:space:]]/} ]] || die "$cli returned an empty message"
+print -r -- $msg | git commit -q -F - || die "git commit failed"
+
+git log -1 --format='Committed: %h %s'
+if [[ ! $(git log -1 --format=%s) =~ '^(build|chore|ci|docs|feat|fix|perf|refactor|revert|style|test)(\([a-z0-9._/-]+\))?!?: [^A-Z].*[^.]$' ]]; then
+  print -u2 "ai-commit: the summary line isn't a Conventional Commit. Reword it with r in lazygit."
+  exit 1
+fi

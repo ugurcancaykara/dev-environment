@@ -8,16 +8,18 @@ My macOS setup, managed with [chezmoi](https://www.chezmoi.io): dotfiles, the Ne
 |---|---|---|
 | `dot_config/nvim/` | `~/.config/nvim/` | Neovim config, based on Kickstart. `lazy-lock.json` is not tracked. |
 | `dot_config/rex/` | `~/.config/rex/` | Rex terminal config, its plugin lockfile and `update.sh`. Its [README](dot_config/rex/README.md) lists the steps chezmoi can't do. `init.lua` is only created when missing, because leaf rewrites it. |
-| `dot_zshrc` | `~/.zshrc` | Oh My Zsh, PATH, completions, direnv, nvm, powerlevel10k, and the autosuggestions, syntax highlighting and you-should-use plugins from Homebrew |
-| `dot_zshenv` | `~/.zshenv` | XDG paths, EDITOR, FZF, less |
+| `dot_zshrc` | `~/.zshrc` | Oh My Zsh, PATH, completions, direnv, nvm, powerlevel10k, and the fzf-tab, autosuggestions, syntax highlighting and you-should-use plugins from Homebrew |
+| `dot_zshenv.tmpl` | `~/.zshenv` | XDG paths, EDITOR, FZF, less, and `AI_CLI` from `.chezmoidata.toml` |
 | `dot_zprofile` | `~/.zprofile` | `brew shellenv` |
 | `dot_gitconfig.tmpl` | `~/.gitconfig` | Name, email and signing key come from `chezmoi.toml`. Includes `~/.gitconfig.local` if it exists. |
-| `dot_config/lazygit/config.yml` | `~/.config/lazygit/config.yml` | delta for diffs, and `C` to commit with Claude Code |
-| `Brewfile` | not copied | 232 entries in groups: taps, formulas, casks, and the Go, npm, uv and cargo tools that have no formula |
+| `dot_config/lazygit/config.yml` | `~/.config/lazygit/config.yml` | delta for diffs, and `C` to commit and to open pull requests with AI |
+| `Brewfile` | not copied | 234 entries in groups: taps, formulas, casks, and the Go, npm, uv and cargo tools that have no formula |
 | `run_once_before_install-oh-my-zsh.sh.tmpl` | once, before the dotfiles | Installs Oh My Zsh |
 | `run_onchange_after_install-brew-packages.sh.tmpl` | after the dotfiles, and again when `Brewfile` changes | Installs Rust with rustup if it's missing, then runs `brew bundle` |
 | `run_onchange_after_install-gcloud-components.sh.tmpl` | after brew, and again when its list changes | Installs 32 gcloud components (Kustomize, Skaffold, Minikube, the Cloud SQL and Cloud Run proxies, emulators, gke-gcloud-auth-plugin, kpt, kubectl-oidc, ...). `gcloud` itself is the `gcloud-cli` cask. |
 | `run_onchange_after_install-other-tools.sh.tmpl` | last, until everything is installed | Claude Code, neorex and Peek (through `~/.config/rex/update.sh`). Skips what is already there. |
+| `run_onchange_after_install-copilot.sh.tmpl` | after the dotfiles, when `ai_cli` is `copilot` | Installs Copilot CLI to `~/.local/bin`. Log in once with `copilot login`. |
+| `.chezmoidata.toml` | template data | `ai_cli`: the AI CLI that `ai-commit` and `ai-pr` run, `claude` or `copilot` |
 | `.chezmoi.toml.tmpl` | creates `~/.config/chezmoi/chezmoi.toml` | Asks for `name`, `email` and `signingkey` on a new machine |
 | `.chezmoiignore` | | Keeps `README.md` and `Brewfile` out of `~`, and keeps `chezmoi add` away from the files Rex, leaf and lazy.nvim write on each machine |
 
@@ -81,7 +83,7 @@ gcloud --version | head -1                  # gcloud
 It's my setup, so read it before you apply it.
 
 - chezmoi writes `~/.zshrc`, `~/.zshenv`, `~/.zprofile`, `~/.gitconfig`, `~/.config/nvim` and `~/.config/rex`. Without `--less-interactive` it overwrites the files you have without asking. To look first, run `chezmoi init <repo url>` without `--apply` and read `chezmoi diff`.
-- `brew bundle` installs all 232 entries and upgrades the packages you already have. Delete the lines you don't want from `Brewfile` first. Lines with `trusted:` make your Homebrew trust those third-party taps and formulas. The gcloud script downloads 32 more components.
+- `brew bundle` installs all 234 entries and upgrades the packages you already have. Delete the lines you don't want from `Brewfile` first. Lines with `trusted:` make your Homebrew trust those third-party taps, formulas and casks. The gcloud script downloads 32 more components.
 - `/opt/homebrew` is hard-coded, so the shell config breaks on an Intel Mac or Linux.
 - The other-tools script exits with an error until Claude Code, neorex and Peek are all installed, so every `chezmoi apply` ends in an error if you don't want them. Take out the parts you don't need.
 - `.gitconfig` turns on `pull.rebase`, forces HTTP/1.1 with a 500 MB `postBuffer`, and sets difftastic as the diff tool and git-lfs filters.
@@ -157,6 +159,8 @@ Add its ID to the `components=` list in `run_onchange_install-gcloud-components.
 
 Files ending in `.tmpl` are rendered with the values in `~/.config/chezmoi/chezmoi.toml`, which stays on the machine. `dot_gitconfig.tmpl` takes `name`, `email` and `signingkey` from there, so a work machine and a personal one can use different identities.
 
+`.chezmoidata.toml` holds the values that come with the branch instead: `ai_cli` picks the AI CLI for `ai-commit` and `ai-pr`. Set to `copilot`, it goes to `AI_CLI` in `~/.zshenv` and `chezmoi apply` installs Copilot CLI.
+
 `.chezmoi.toml.tmpl` writes that file on the first `chezmoi init`. It uses `promptStringOnce`, so a later `chezmoi init` only asks for values that are missing.
 
 To add a value:
@@ -184,7 +188,7 @@ If the repo isn't at `~/.local/share/chezmoi/`, pass `-S <path>` to each `chezmo
 
 ### Apply takes a long time
 
-The run scripts do most of the work: `brew bundle` (232 entries), the other tools and `gcloud components install` (32 components). Each can take minutes on a slow network. To apply only the dotfiles:
+The run scripts do most of the work: `brew bundle` (234 entries), the other tools and `gcloud components install` (32 components). Each can take minutes on a slow network. To apply only the dotfiles:
 
 ```bash
 chezmoi apply --exclude=scripts -v

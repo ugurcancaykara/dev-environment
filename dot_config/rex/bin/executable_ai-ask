@@ -1,0 +1,77 @@
+#!/usr/bin/env zsh
+# ai-ask: one question to an AI CLI, for ai-commit and ai-pr. It reads the
+# material on stdin, puts the instructions ($1) after it and prints the answer.
+#
+# - The CLI is Claude Code, or Copilot CLI where Claude Code isn't installed.
+#   AI_CLI=claude or AI_CLI=copilot picks one, AI_MODEL the model. Set them in
+#   ~/.zshenv: lazygit's commands don't read ~/.zshrc.
+# - The AI gets no tools: it can't read files, run commands or use MCP servers.
+# - --fast uses Haiku on Claude Code, for short lists.
+# - --cli prints the CLI it would run.
+
+emulate -L zsh
+setopt pipefail
+
+# lazygit and Rex's floating panes don't load ~/.zshrc, which adds ~/.local/bin.
+# gh copilot keeps the Copilot CLI it downloads in gh's data directory.
+path=("$HOME/.local/bin" /opt/homebrew/bin "${GH_DATA_DIR:-${XDG_DATA_HOME:-$HOME/.local/share}/gh}/copilot" $path)
+
+die() {
+  print -u2 "ai-ask: $*"
+  exit 1
+}
+
+cli=$AI_CLI
+if [[ -z $cli ]]; then
+  if (( $+commands[claude] )); then
+    cli=claude
+  elif (( $+commands[copilot] )); then
+    cli=copilot
+  else
+    die "neither claude nor copilot is installed"
+  fi
+fi
+[[ $cli == (claude|copilot) ]] || die "AI_CLI is $cli; it can be claude or copilot"
+(( $+commands[$cli] )) || die "$cli is not installed"
+
+if [[ $1 == --cli ]]; then
+  print $cli
+  exit 0
+fi
+fast=0
+if [[ $1 == --fast ]]; then
+  fast=1
+  shift
+fi
+(( $# == 1 )) || die "usage: ai-ask [--fast] <instructions> <material"
+
+model=()
+[[ -n $AI_MODEL ]] && model=(--model $AI_MODEL)
+(( fast )) && [[ $cli == claude ]] && model=(--model haiku)
+
+run() {
+  case $cli in
+    claude)
+      # ~/.claude/settings.json is left out: its hooks and plugins only slow the start.
+      claude -p $model --tools "" --setting-sources project,local --strict-mcp-config --no-session-persistence
+      ;;
+    copilot)
+      # The deny rules hold even if --available-tools= ever stops meaning none.
+      copilot -s --no-color $model --sync-session=off --available-tools= --deny-tool=shell --deny-tool=write --deny-tool=read \
+        --deny-tool=url --disable-builtin-mcps --no-custom-instructions
+      ;;
+  esac
+}
+
+# With a long diff, instructions after the material are followed better.
+out=$({ cat; print; print -r -- "$1" } | run) || die "$cli failed"
+
+# Drop empty lines and a code fence around the answer.
+lines=("${(@f)out}")
+while (( $#lines )) && [[ -z ${lines[1]//[[:space:]]/} ]]; do
+  shift lines
+done
+if (( $#lines > 1 )) && [[ $lines[1] == '```'* && ${lines[-1]//[[:space:]]/} == '```' ]]; then
+  lines=("${(@)lines[2,-2]}")
+fi
+print -r -- ${(F)lines}

@@ -29,8 +29,10 @@ Config for [Rex](https://www.superlogical.com/rex), Superlogical's terminal ([do
 | `ctrl+cmd+g` | lazygit in a floating pane, in the focused pane's folder | `lazygit.lua` |
 | `ctrl+cmd+p` | Search the panes in every session and on the machines in `rex hosts`, with a live preview | `find_pane.lua`, `bin/find-pane*` |
 | `ctrl+cmd+y` | Copy the focused pane's folder | `copy_folder.lua` |
-| `C` in lazygit's files panel | Claude Code commits the staged changes as a Conventional Commit (`feat:`, `fix:`, `docs:`, `chore:` ...). It can't push. | `bin/claude-commit`, `~/.config/lazygit/config.yml` |
-| `C` in lazygit's branches panel | Pull request for the selected branch: pick the base branch, read the title and description Claude Code wrote, then `y` opens it, `d` opens a draft, `e` edits first. The closest branch is first in the list, then the default branch. | `bin/claude-pr`, `~/.config/lazygit/config.yml` |
+| `C` in lazygit's files panel | An AI writes a Conventional Commit message (`feat:`, `fix:`, `docs:`, `chore:` ...) and the staged changes are committed with it. | `bin/ai-commit`, `~/.config/lazygit/config.yml` |
+| `C` in lazygit's branches panel | Pull request for the selected branch: pick the base branch, read the title and description the AI wrote, then `y` opens it, `d` opens a draft, `e` edits first. The closest branch is first in the list, then the default branch. For version bumps it adds the upstream changes between the two versions. | `bin/ai-pr`, `~/.config/lazygit/config.yml` |
+
+Both `C` keys ask the AI through `bin/ai-ask`, which gives it no tools. It runs Claude Code, or Copilot CLI where Claude Code isn't installed. `AI_CLI=claude` or `AI_CLI=copilot` in `~/.zshenv` picks one, and `AI_MODEL` the model.
 
 `floating.lua` and `pane.lua` are helpers the modules share. The lazygit popup is my own take on [craftzdog's](https://github.com/craftzdog/dotfiles/tree/86edf45783045c56cdc74bf0a83f2fffcb7be828/dot_config/rex).
 

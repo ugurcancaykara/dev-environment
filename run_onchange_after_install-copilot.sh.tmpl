@@ -1,0 +1,15 @@
+{{ if eq .ai_cli "copilot" -}}
+#!/bin/sh
+# Installs Copilot CLI to ~/.local/bin when .chezmoidata.toml picks it for ai-commit and ai-pr. It updates itself.
+# It exits 1 until it is installed, so the next chezmoi apply tries again.
+
+# With ~/.local/bin on PATH, the installer doesn't offer to add it to ~/.zprofile, which chezmoi writes.
+export PATH="$HOME/.local/bin:$PATH"
+if command -v copilot >/dev/null 2>&1; then
+    echo "  ok copilot"
+else
+    echo "  -> copilot"
+    curl -fsSL https://gh.io/copilot-install | bash || { echo "  ! copilot: installer failed. The next 'chezmoi apply' tries again."; exit 1; }
+    echo "  Log in once with 'copilot login'."
+fi
+{{ end -}}
