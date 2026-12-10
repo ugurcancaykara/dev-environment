@@ -372,6 +372,7 @@ In these examples, `NEW` was copied first. What you copied isn't lost, so `.` re
 | `Ctrl-f` / `Ctrl-b` | Scroll the docs beside it |
 | `Ctrl-k` | Hide / show the function's parameters, which appear by themselves as you type |
 | `Ctrl-l` / `Ctrl-h` | Next / previous placeholder in a snippet |
+| `Option-Delete` | Delete the word before the cursor (left Option key; also on the `:` line) |
 
 ## Windows, tabs, scrolling
 

@@ -255,6 +255,10 @@ map('v', '<A-j>', ":m '>+1<CR>gv=gv", 'Move lines down')
 map('v', '<A-k>', ":m '<-2<CR>gv=gv", 'Move lines up')
 map('v', 'p', '"_dP', 'Paste, keep register')
 
+-- Option-Delete deletes the word before the cursor, as in macOS text fields. Rex sends the left Option
+-- key as Alt (Settings > Terminal > Keyboard), so it arrives as <M-BS>. Also on the : line.
+vim.keymap.set({ 'i', 'c' }, '<M-BS>', '<C-w>', { desc = 'Delete the word before the cursor' })
+
 vim.diagnostic.config({
   virtual_text = true, -- the message at the end of the line
   severity_sort = true,
