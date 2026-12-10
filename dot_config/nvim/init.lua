@@ -200,7 +200,6 @@ require('lazy').setup({
       -- Menu names. The keys are in lua/custom/plugins/keymaps.lua.
       require('which-key').add {
         { '<leader>a', group = 'AI chat' },
-        { '<leader>b', group = 'Buffers' },
         { '<leader>c', group = 'Code (this language)' },
         { '<leader>d', group = 'Debug' },
         { '<leader>g', group = 'Git' },

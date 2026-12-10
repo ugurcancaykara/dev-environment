@@ -1,0 +1,6 @@
+{
+  "tab.close": "ctrl+w",
+  "palette": "ctrl+k",
+  "tab.next": "ctrl+pagedown",
+  "tab.previous": "ctrl+pageup"
+}

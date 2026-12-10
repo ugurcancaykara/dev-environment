@@ -7,7 +7,6 @@
 | Menu | Topic | Letter from |
 |---|---|---|
 | [`<leader>a`](codecompanion.md) | Claude: chat, edits, code review, Vim commands | AI |
-| [`<leader>b`](#leaderb-open-files) | Open files | buffer |
 | [`<leader>c`](#leaderc-tools-for-this-language) | Tools for the open file's language | code |
 | [`<leader>d`](#leaderd-debug) | Debugging, any language | debug |
 | [`<leader>g`](#leaderg-and-leaderh-git) | Git: the repo | git |
@@ -32,13 +31,6 @@ Without `<leader>`: [movement](#movement), [code navigation](#code-navigation), 
 | `<leader>O` | Show the file in Peek (images, PDF, md, html) |
 
 In the file tree, `<leader>o` and `<leader>O` open the file under the cursor.
-
-## `<leader>b`: open files
-
-| Key | What it does |
-|---|---|
-| `<leader>bd` | Close this file and its split |
-| `<leader>bD` | Close all; unsaved ones stay |
 
 ## `<leader>c`: tools for this language
 
@@ -388,10 +380,14 @@ In these examples, `NEW` was copied first. What you copied isn't lost, so `.` re
 | `Ctrl-h` `j` `k` `l` | Go to the left, lower, upper, right window |
 | `Ctrl-w v` / `Ctrl-w s` | Open a split on the right / below |
 | `Ctrl-w q` | Close the window |
+| `q` | Close the file and its split, unsaved changes too. With no file left, quit Neovim |
+| `Q` | Close all files, unsaved changes too |
 | `H` / `L` | Previous / next tab (the open files at the top) |
 | `Ctrl-d` / `Ctrl-u` | Half a page down / up, cursor centered |
 | `zz` `zt` `zb` | Put the line at the middle, top, bottom of the screen |
 | `Esc Esc` | In a terminal: back to normal mode |
+
+`q` and `Q` replace Vim's macro keys, so macros can't be recorded. nvim-tree, help and the lists keep their own `q`.
 
 ## File tree (`<leader>e`)
 

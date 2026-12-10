@@ -97,43 +97,59 @@ vim.keymap.set('n', '<leader>O', function()
   end
 end, { desc = 'Open in Peek' })
 
--- [[ <leader>b: buffers ]]
+-- [[ q and Q: close files ]]
+-- They replace Vim's q (macro recording) and Q (replay the last macro). nvim-tree, help, quickfix and
+-- other plugin windows keep their own q.
 
-local function delete_buffer(buf, force)
-  if vim.bo[buf].buftype == 'terminal' or force then
-    vim.api.nvim_buf_delete(buf, { force = true })
-  elseif vim.bo[buf].modified then
-    return false
-  else
-    vim.api.nvim_buf_delete(buf, {})
+-- Whether no open file is left: every listed buffer is an empty [No Name].
+local function no_file_left()
+  for _, b in ipairs(vim.fn.getbufinfo { buflisted = 1 }) do
+    if b.name ~= '' or b.linecount > 1 or (vim.api.nvim_buf_get_lines(b.bufnr, 0, 1, false)[1] or '') ~= '' then
+      return false
+    end
   end
   return true
 end
 
-vim.keymap.set('n', '<leader>bd', function()
-  require('custom.buffers').close(0)
-end, { desc = 'Close buffer' })
+-- q: closes the file and its split, unsaved changes and all. With no file left, quits Neovim.
+vim.keymap.set('n', 'q', function()
+  local buf = vim.api.nvim_get_current_buf()
+  local bt = vim.bo[buf].buftype
+  -- A plugin's window without its own q: close the window.
+  if bt ~= '' and bt ~= 'terminal' and pcall(vim.api.nvim_win_close, 0, false) then
+    return
+  end
+  if no_file_left() then
+    vim.cmd 'qa!'
+  else
+    require('custom.buffers').close(buf, true)
+  end
+end, { desc = 'Close the file (quit when none is left)' })
 
-vim.keymap.set('n', '<leader>bD', function()
-  local current = vim.api.nvim_get_current_buf()
-  local unsaved = {}
-  for _, buf in ipairs(vim.api.nvim_list_bufs()) do
-    if vim.api.nvim_buf_is_loaded(buf) and buf ~= current then
-      if vim.bo[buf].modified then
-        table.insert(unsaved, vim.api.nvim_buf_get_name(buf))
-      else
-        delete_buffer(buf, vim.bo[buf].buftype == 'terminal')
+-- Q: closes every file, unsaved changes and all. One window stays, with an empty buffer.
+vim.keymap.set('n', 'Q', function()
+  local win
+  for _, w in ipairs(vim.api.nvim_tabpage_list_wins(0)) do
+    if vim.api.nvim_win_get_config(w).relative == '' and vim.bo[vim.api.nvim_win_get_buf(w)].buftype == '' then
+      win = w
+      if w == vim.api.nvim_get_current_win() then
+        break
       end
     end
   end
-  if not vim.bo[current].modified then
-    vim.cmd('enew')
-    delete_buffer(current, vim.bo[current].buftype == 'terminal')
+  local keep
+  if win then
+    vim.api.nvim_win_call(win, function()
+      vim.cmd.enew()
+      keep = vim.api.nvim_get_current_buf()
+    end)
   end
-  if #unsaved > 0 then
-    vim.notify(#unsaved .. ' buffer(s) skipped (unsaved changes)', vim.log.levels.WARN)
+  for _, b in ipairs(vim.api.nvim_list_bufs()) do
+    if b ~= keep and vim.bo[b].buflisted then
+      pcall(vim.api.nvim_buf_delete, b, { force = true })
+    end
   end
-end, { desc = 'Close all buffers' })
+end, { desc = 'Close all files' })
 
 -- [[ <leader>g: git ]]
 

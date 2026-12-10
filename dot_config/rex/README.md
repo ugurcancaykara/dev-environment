@@ -51,6 +51,7 @@ rex terminfo setup && rex skill setup
 rex do client.setting.terminal.keyboard.option value=left_sends_alt   # left Option sends Alt; the right one types special characters
 claude mcp add -s user --transport http superlogical https://www.superlogical.com/rex/community-mcp
 leaf agent setup --yes && leaf rex install
+leaf browser setup   # installs terminal-browser, which leaf's browser opens
 amber install && amber build   # amber-lock.json marks the plugins built, so install alone skips the build
 rex config check && rex config reload
 ```
