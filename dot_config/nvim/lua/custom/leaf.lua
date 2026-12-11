@@ -31,6 +31,27 @@ function M.target()
   end
 end
 
+-- `rex` finds its session from REX_BLOCK, the pane Neovim started in. neorex replaces that pane as
+-- windows close and open, and once it's gone `rex split` fails with "block target default is
+-- ambiguous". Call this at startup, while the pane still exists: it keeps the session in REX_SESSION.
+function M.keep_session()
+  if not vim.env.REX_BLOCK or vim.env.REX_SESSION then
+    return
+  end
+  local rex = program 'rex'
+  if not rex then
+    return
+  end
+  vim.system({ rex, 'whoami', '--json' }, { text = true }, function(res)
+    local ok, info = pcall(vim.json.decode, res.stdout or '')
+    if ok and type(info) == 'table' and info.session_id then
+      vim.schedule(function()
+        vim.env.REX_SESSION = info.session_id
+      end)
+    end
+  end)
+end
+
 -- In a new Rex pane, or in a terminal split outside Rex. For a folder, leaf shows its file picker.
 function M.open(path)
   if not path or path == '' then
@@ -45,9 +66,7 @@ function M.open(path)
   local dir = is_dir and path or vim.fn.fnamemodify(path, ':h')
   local cmd = is_dir and { leaf, 'open' } or { leaf, 'open', path }
 
-  local rex = vim.env.REX_SERVER and program('rex', {
-    '~/Library/Application Support/com.superlogical.rex/RexServer/Versions/Current/Rex Server.app/Contents/MacOS/rex',
-  })
+  local rex = vim.env.REX_SERVER and program 'rex'
   if not rex then
     vim.cmd 'botright vsplit'
     vim.fn.jobstart(cmd, { term = true, cwd = dir })

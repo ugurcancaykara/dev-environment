@@ -8,6 +8,11 @@
     "jmayaalv/rex-hints": {
       "built": "9bf180b96f8787c478e8b13f6b65107d92c2ab52",
       "commit": "9bf180b96f8787c478e8b13f6b65107d92c2ab52"
+    },
+    "ugurcancaykara/rexbox": {
+      "built": "2978faaba56694d8e0c592ef5707319bd4f82af4",
+      "commit": "2978faaba56694d8e0c592ef5707319bd4f82af4",
+      "version": "^0.1.0"
     }
   }
 }

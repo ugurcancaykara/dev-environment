@@ -21,6 +21,9 @@ if has_amber then
       -- shift+cmd+j: hints. ctrl+cmd+j: jump.
       { "jmayaalv/rex-hints", opts = { editor = "nvim" },
         build = LUA .. "ln -sfn .. lua/rex-hints" },
+
+      -- cmd+`: Rexbox, the music player. build.sh downloads the release's app.
+      { "ugurcancaykara/rexbox", version = "^0.1.0", build = "./build.sh" },
     },
   }
 else

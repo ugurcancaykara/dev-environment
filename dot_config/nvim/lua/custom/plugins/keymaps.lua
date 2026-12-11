@@ -74,6 +74,7 @@ vim.keymap.set('n', '<leader>m', function()
   term:toggle()
 end, { desc = "Terminal (in the file's repo)" })
 
+require('custom.leaf').keep_session()
 map('n', '<leader>o', function()
   local leaf = require 'custom.leaf'
   leaf.open(leaf.target())
