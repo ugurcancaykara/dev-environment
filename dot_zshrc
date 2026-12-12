@@ -13,7 +13,7 @@ fi
 export ZSH="$HOME/.oh-my-zsh"
 ZSH_THEME=""
 
-plugins=(git docker web-search)
+plugins=(git docker)
 
 [[ ! -r $ZSH/oh-my-zsh.sh ]] || source $ZSH/oh-my-zsh.sh
 

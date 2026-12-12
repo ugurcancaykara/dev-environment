@@ -278,10 +278,15 @@ require('lazy').setup({
           map('grr', require('telescope.builtin').lsp_references, '[G]oto [R]eferences')
           map('gri', require('telescope.builtin').lsp_implementations, '[G]oto [I]mplementation')
           map('grt', require('telescope.builtin').lsp_type_definitions, '[G]oto [T]ype definition')
-          map('gD', vim.lsp.buf.declaration, '[G]oto [D]eclaration')
+
+          local client = vim.lsp.get_client_by_id(event.data.client_id)
+          -- Only for a server that has declarations, such as clangd. This runs for every server that
+          -- attaches, so without the check eslint attaching after vtsls replaced typescript.lua's gD.
+          if client and client:supports_method(vim.lsp.protocol.Methods.textDocument_declaration) then
+            map('gD', vim.lsp.buf.declaration, '[G]oto [D]eclaration')
+          end
 
           -- Highlight the other uses of the word under the cursor.
-          local client = vim.lsp.get_client_by_id(event.data.client_id)
           if client and client:supports_method(vim.lsp.protocol.Methods.textDocument_documentHighlight) then
             local highlight_augroup = vim.api.nvim_create_augroup('kickstart-lsp-highlight', { clear = false })
             vim.api.nvim_create_autocmd({ 'CursorHold', 'CursorHoldI' }, {

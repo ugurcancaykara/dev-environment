@@ -17,7 +17,32 @@ if [ ! -x "$HOME/.cargo/bin/cargo" ]; then
 fi
 export PATH="$HOME/.cargo/bin:$PATH"
 
+brewfile={{ joinPath .chezmoi.sourceDir "Brewfile" | quote }}
+
+# A cask that comes as a .pkg (Google Drive, Tailscale, the AWS Session Manager plugin) runs Apple's installer
+# with sudo, so brew bundle would stop in the middle for the password. When one of them is still to be installed
+# or upgraded, ask for the password here, before anything is installed, and keep sudo from timing out until
+# this script ends.
+pkg_cask_due() {
+    installed=$(brew list --cask -1 2>/dev/null)
+    outdated=$(brew outdated --cask --quiet 2>/dev/null)
+    for cask in $(brew bundle list --cask --file="$brewfile" 2>/dev/null); do
+        if ! printf '%s\n' "$installed" | grep -qx "$cask" || printf '%s\n' "$outdated" | grep -qx "$cask"; then
+            brew info --cask "$cask" 2>/dev/null | grep -q '(Pkg)$' && return 0
+        fi
+    done
+    return 1
+}
+if pkg_cask_due; then
+    echo "A cask in the Brewfile installs with Apple's installer, which needs your password:"
+    if sudo -v; then
+        while kill -0 $$ 2>/dev/null; do sudo -n -v 2>/dev/null; sleep 50; done &
+        keepalive=$!
+        trap 'kill $keepalive 2>/dev/null' EXIT
+    fi
+fi
+
 # --verbose shows brew's own output as it happens: downloads with their progress, then each install.
 # Without it, brew bundle prints only "Upgrading <name>" and shows the rest only when a step fails.
-brew bundle --verbose --file={{ joinPath .chezmoi.sourceDir "Brewfile" | quote }}
+brew bundle --verbose --file="$brewfile"
 {{ end -}}

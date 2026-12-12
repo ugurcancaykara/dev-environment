@@ -57,7 +57,7 @@ This clones the repo into `~/.local/share/chezmoi/` and asks for:
 - your git email
 - your GPG signing key ID, the 16-character ID from `gpg --list-secret-keys --keyid-format=long` (leave it empty if you don't sign commits)
 
-The answers go to `~/.config/chezmoi/chezmoi.toml`. Then chezmoi writes the dotfiles and runs the scripts in the table above without stopping, except that `brew bundle` asks for your password when it installs or upgrades a cask that comes as a `.pkg` (Google Drive, Tailscale, the AWS Session Manager plugin). If a script fails, the dotfiles are already in place: fix the problem and run `chezmoi apply -v` again.
+The answers go to `~/.config/chezmoi/chezmoi.toml`. Then chezmoi writes the dotfiles and runs the scripts in the table above. Three casks come as a `.pkg` (Google Drive, Tailscale, the AWS Session Manager plugin), and Apple's installer needs your password for them. When one of them is still to be installed or upgraded, the brew script asks for it once, before it installs anything, and the rest runs without stopping. If a script fails, the dotfiles are already in place: fix the problem and run `chezmoi apply -v` again.
 
 ### 3. By hand
 

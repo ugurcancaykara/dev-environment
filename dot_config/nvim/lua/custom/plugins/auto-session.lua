@@ -10,7 +10,7 @@ return {
 
     local keymap = vim.keymap
 
-    keymap.set('n', '<leader>wr', '<cmd>SessionRestore<CR>', { desc = 'Restore session' })
-    keymap.set('n', '<leader>wa', '<cmd>SessionSave<CR>', { desc = 'Save session' })
+    keymap.set('n', '<leader>wr', '<cmd>AutoSession restore<CR>', { desc = 'Restore session' })
+    keymap.set('n', '<leader>wa', '<cmd>AutoSession save<CR>', { desc = 'Save session' })
   end,
 }
