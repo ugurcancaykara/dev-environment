@@ -170,6 +170,7 @@ brew "yamale"          # YAML schema check, which ct uses
 brew "chart-releaser"  # cr: publishes charts to GitHub Pages
 brew "kustomize"
 brew "kubebuilder"     # operator scaffolding
+brew "crossplane"      # crossplane CLI: renders and validates compositions
 brew "ko"              # builds Go apps into images
 
 # --- Containers and images ---
