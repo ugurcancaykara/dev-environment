@@ -23,7 +23,7 @@ if has_amber then
         build = LUA .. "ln -sfn .. lua/rex-hints" },
 
       -- cmd+`: Rexbox, the music player. build.sh downloads the release's app.
-      { "ugurcancaykara/rexbox", version = "^0.1.0", build = "./build.sh" },
+      { "ugurcancaykara/rexbox", version = "^0.2.0", build = "./build.sh" },
     },
   }
 else
