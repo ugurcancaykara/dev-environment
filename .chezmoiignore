@@ -16,3 +16,11 @@ Brewfile
 .config/rex/board-*
 .config/rex/dev-environment
 .config/rex/dev-environment/**
+
+# lazygit writes these while it runs
+.config/lazygit/state.yml
+.config/lazygit/state.yml.lock
+.config/lazygit/github_pull_requests.json
+
+# Finder
+**/.DS_Store
