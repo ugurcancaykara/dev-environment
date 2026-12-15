@@ -14,7 +14,7 @@ My macOS setup, managed with [chezmoi](https://www.chezmoi.io): dotfiles, the Ne
 | `dot_gitconfig.tmpl` | `~/.gitconfig` | Name, email and signing key come from `chezmoi.toml`. Includes `~/.gitconfig.local` if it exists. |
 | `dot_config/lazygit/config.yml` | `~/.config/lazygit/config.yml` | delta for diffs, and `C` to commit and to open pull requests with AI |
 | `dot_config/terminal-browser/` | `~/.config/terminal-browser/` | Usage and crash reports off. Closing a tab, the palette and switching tabs move to `ctrl+w`, `ctrl+k` and `ctrl+pageup`/`ctrl+pagedown`, because Rex keeps `cmd+w`, `cmd+p` and `ctrl+tab` for itself. |
-| `Brewfile` | not copied | 229 entries in groups: taps, formulas, casks, and the Go, npm, uv and cargo tools that have no formula |
+| `Brewfile` | not copied | 230 entries in groups: taps, formulas, casks, and the Go, npm, uv and cargo tools that have no formula |
 | `run_once_before_install-oh-my-zsh.sh.tmpl` | once, before the dotfiles | Installs Oh My Zsh |
 | `run_onchange_after_install-brew-packages.sh.tmpl` | after the dotfiles, and again when `Brewfile` changes | Installs Rust with rustup if it's missing, then runs `brew bundle` |
 | `run_onchange_after_install-gcloud-components.sh.tmpl` | after brew, and again when its list changes | Installs 32 gcloud components (Kustomize, Skaffold, Minikube, the Cloud SQL and Cloud Run proxies, emulators, gke-gcloud-auth-plugin, kpt, kubectl-oidc, ...). `gcloud` itself is the `gcloud-cli` cask. |

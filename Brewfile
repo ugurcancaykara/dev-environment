@@ -92,6 +92,8 @@ brew "go-task"        # task: runs Taskfile.yml
 go "go.uber.org/mock/mockgen"                                  # mocks from interfaces
 go "google.golang.org/grpc/cmd/protoc-gen-go-grpc"             # gRPC code from .proto files
 go "github.com/oapi-codegen/oapi-codegen/v2/cmd/oapi-codegen"  # Go code from an OpenAPI spec
+go "github.com/ogen-go/ogen/cmd/ogen"                          # Go client and server from an OpenAPI spec
+go "github.com/daveshanley/vacuum"                             # vacuum: lints OpenAPI specs
 go "github.com/abice/go-enum"                                  # enums from comments
 go "github.com/onsi/ginkgo/v2/ginkgo"                          # BDD test runner
 go "golang.org/x/perf/cmd/benchstat"                           # compares benchmark results

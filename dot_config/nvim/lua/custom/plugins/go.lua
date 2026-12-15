@@ -7,7 +7,8 @@ return {
       'nvim-treesitter/nvim-treesitter',
     },
     ft = { 'go', 'gomod', 'gowork', 'gotmpl' },
-    build = ':lua require("go.install").update_all_sync()',
+    -- No build step: its update_all_sync() put a second copy of each Go tool in ~/go/bin, ahead of
+    -- Homebrew's on PATH. The tools come from the Brewfile; go.nvim installs one only when it isn't on PATH.
     config = function()
       require('go').setup {
         -- gopls is set up in init.lua.
