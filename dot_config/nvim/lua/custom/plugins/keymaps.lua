@@ -254,7 +254,9 @@ map('v', '<', '<gv^', 'Indent left')
 map('v', '>', '>gv^', 'Indent right')
 map('v', '<A-j>', ":m '>+1<CR>gv=gv", 'Move lines down')
 map('v', '<A-k>', ":m '<-2<CR>gv=gv", 'Move lines up')
-map('v', 'p', '"_dP', 'Paste, keep register')
+-- Visual mode only ('x'): in select mode, as in snippet placeholders, p is just a letter to type.
+-- P replaces the selection and keeps the register, so the same text can be pasted again.
+map('x', 'p', 'P', 'Paste, keep register')
 
 -- Option-Delete deletes the word before the cursor, as in macOS text fields. Rex sends the left Option
 -- key as Alt (Settings > Terminal > Keyboard), so it arrives as <M-BS>. Also on the : line.

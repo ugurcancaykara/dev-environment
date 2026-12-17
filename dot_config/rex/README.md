@@ -20,7 +20,7 @@ Config for [Rex](https://www.superlogical.com/rex), Superlogical's terminal ([do
 
 - [neorex](https://github.com/alexrlocke/neorex/tree/v0.3.1) v0.3.1: runs nvim with its splits as Rex panes. Built from source with `patches/neorex/0001-…`, which keeps the pane open when nvim-tree replaces its window.
 - [leaf](https://github.com/DeepanshuMishraa/leaf/tree/v0.21.1) v0.21.1: diff and plan review for agents, a Markdown and PDF reader, and a browser pane. `leaf rex install` adds its palette actions.
-- [peek](https://github.com/terryops/peek/tree/v1.3.1) v1.3.1: floating preview cards for the files agents make. It stays on 1.3.1 because releases from 1.4.4 on aren't notarized ([#1](https://github.com/terryops/peek/issues/1)).
+- [peek](https://github.com/terryops/peek/tree/v1.4.3) v1.4.3: floating preview cards for the files agents make. It stays on 1.4.3 because releases from 1.4.4 on aren't notarized ([#1](https://github.com/terryops/peek/issues/1)).
 
 ## Local modules
 
@@ -30,7 +30,7 @@ Config for [Rex](https://www.superlogical.com/rex), Superlogical's terminal ([do
 | `ctrl+cmd+p` | Search the panes in every session and on the machines in `rex hosts`, with a live preview | `find_pane.lua`, `bin/find-pane*` |
 | `ctrl+cmd+y` | Copy the focused pane's folder | `copy_folder.lua` |
 | `C` in lazygit's files panel | Commits the staged changes with a Conventional Commit message (`feat:`, `fix:` ...) the AI writes | `bin/ai-commit`, `~/.config/lazygit/config.yml` |
-| `C` in lazygit's branches panel | Opens a pull request for the selected branch. Pick the base branch (the closest one is first, then the default branch) and read the AI's title and description: `y` opens it, `d` opens a draft, `e` edits first. Version bumps get the upstream changes between the two versions. If the pull request is already open, you see the lines the AI would change: `y` pushes and updates them, `k` pushes and keeps the text. | `bin/ai-pr`, `~/.config/lazygit/config.yml` |
+| `C` in lazygit's branches panel | Opens a pull request for the selected branch. Pick the base branch (the closest one is first, then the default branch) and read the AI's title and description: `y` opens it, `d` opens a draft, `e` edits first. Version bumps get the upstream changes between the two versions. If the pull request is already open, you see the lines the AI would change: `y` pushes and updates them, `k` pushes and keeps the text. Commits made on the base or default branch aren't pushed there: they move to a new branch named after the title (`b` renames it), and the base branch goes back to the remote's copy. | `bin/ai-pr`, `~/.config/lazygit/config.yml` |
 
 Both `C` keys ask the AI through `bin/ai-ask`, which gives it no tools. It runs Claude Code, or Copilot CLI where Claude Code isn't installed. `AI_CLI=claude` or `AI_CLI=copilot` in `~/.zshenv` picks one, and `AI_MODEL` the model.
 
