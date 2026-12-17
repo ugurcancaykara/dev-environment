@@ -178,5 +178,5 @@ else
 fi
 
 echo
-echo "Note: update the version numbers in README.md, then copy the changed files to the repo: chezmoi -S ~/.config/rex/dev-environment re-add ~/.config/rex"
+echo "Note: update the version numbers in README.md, then copy the changed files to the repo: chezmoi re-add ~/.config/rex"
 [ -z "${FAILED// /}" ] || { echo "Failed:$FAILED"; exit 1; }
