@@ -9,6 +9,7 @@ My macOS setup, managed with [chezmoi](https://www.chezmoi.io): dotfiles, the Ne
 | `dot_config/nvim/` | `~/.config/nvim/` | Neovim config, based on Kickstart. Its [README](dot_config/nvim/README.md) links the key and plugin docs. |
 | `dot_config/rex/` | `~/.config/rex/` | Rex terminal config, its plugin lockfile and `update.sh`. Its [README](dot_config/rex/README.md) lists the steps chezmoi can't do. |
 | `dot_zshrc` | `~/.zshrc` | Oh My Zsh, PATH, completions, direnv, nvm, powerlevel10k, and the fzf-tab, autosuggestions, syntax highlighting and you-should-use plugins from Homebrew |
+| `dot_p10k.zsh` | `~/.p10k.zsh` | The powerlevel10k prompt, as `p10k configure` wrote it |
 | `dot_zshenv.tmpl` | `~/.zshenv` | XDG paths, EDITOR, FZF, less, and `AI_CLI` from `.chezmoidata.toml` |
 | `dot_zprofile` | `~/.zprofile` | `brew shellenv` |
 | `dot_gitconfig.tmpl` | `~/.gitconfig` | Name, email and signing key come from `chezmoi.toml`. Includes `~/.gitconfig.local` if it exists. |
@@ -94,7 +95,7 @@ It's my setup, so read it before you apply it.
 - `/opt/homebrew` is hard-coded, so the shell config breaks on an Intel Mac or Linux.
 - The other-tools script exits with an error until Claude Code, neorex and Peek are all installed, so every `chezmoi apply` ends in an error if you don't want them. Take out the parts you don't need.
 - `.gitconfig` turns on `pull.rebase`, forces HTTP/1.1 with a 500 MB `postBuffer`, and sets difftastic as the diff tool and git-lfs filters.
-- `.zshrc` maps `gp` to `git pull` (Oh My Zsh's git plugin has it as `git push`). It also sets `BAT_THEME=tokyonight_night`, a theme that isn't in the repo, so bat warns until you install it or change the variable.
+- `.zshrc` maps `gp` to `git pull` (Oh My Zsh's git plugin has it as `git push`). It also sets `BAT_THEME=ansi`, so bat colors code with the terminal's 16 colors and follows the Rex theme.
 - `~/.p10k.zsh` isn't in the repo, so powerlevel10k opens its configuration wizard on the first shell.
 - `lazy-lock.json` isn't tracked, so Neovim installs the newest version of every plugin.
 - `~/.config/rex` only matters if you use Rex.

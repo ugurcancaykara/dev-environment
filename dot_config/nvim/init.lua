@@ -367,9 +367,6 @@ require('lazy').setup({
         gopls = {
           settings = {
             gopls = {
-              analyses = {
-                shadow = true,
-              },
               staticcheck = true,
               usePlaceholders = true,
               hints = {
