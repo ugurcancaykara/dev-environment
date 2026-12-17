@@ -1,6 +1,10 @@
 README.md
 Brewfile
 
+# Notes about this setup, not dotfiles
+docs
+docs/**
+
 # lazy.nvim rewrites it on every plugin update (nvim's .gitignore leaves it out too)
 .config/nvim/lazy-lock.json
 
