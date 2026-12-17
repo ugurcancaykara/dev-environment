@@ -250,11 +250,12 @@ map('n', '<S-l>', '<cmd>BufferLineCycleNext<cr>', 'Next buffer')
 map('n', '<S-h>', '<cmd>BufferLineCyclePrev<cr>', 'Previous buffer')
 map('n', 'gl', vim.diagnostic.open_float, 'Diagnostic on this line')
 
-map('v', '<', '<gv^', 'Indent left')
-map('v', '>', '>gv^', 'Indent right')
+-- <, > and p are visual mode only ('x'). In select mode, as in snippet placeholders,
+-- they are characters to type.
+map('x', '<', '<gv^', 'Indent left')
+map('x', '>', '>gv^', 'Indent right')
 map('v', '<A-j>', ":m '>+1<CR>gv=gv", 'Move lines down')
 map('v', '<A-k>', ":m '<-2<CR>gv=gv", 'Move lines up')
--- Visual mode only ('x'): in select mode, as in snippet placeholders, p is just a letter to type.
 -- P replaces the selection and keeps the register, so the same text can be pasted again.
 map('x', 'p', 'P', 'Paste, keep register')
 
