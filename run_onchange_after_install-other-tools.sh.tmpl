@@ -29,5 +29,12 @@ else
   "$HOME/.config/rex/update.sh" --apply || fail "neorex+peek" "update.sh reported a problem"
 fi
 
+# TasteLab (PostHog): MCP server and browser view for design and copy feedback. Update: rerun with a newer TASTELAB_VERSION.
+if [ -x "$HOME/.local/bin/tastelab" ]; then echo "  ok tastelab"
+else
+  echo "  -> tastelab"
+  curl -fsSL https://raw.githubusercontent.com/PostHog/tastelab/v0.1.0/install.sh | TASTELAB_VERSION=v0.1.0 sh || fail tastelab "installer failed"
+fi
+
 [ -z "$FAILED" ] || { echo "Not installed:$FAILED. The next 'chezmoi apply' tries again."; exit 1; }
 {{ end -}}
